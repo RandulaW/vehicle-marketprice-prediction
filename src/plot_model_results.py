@@ -18,16 +18,20 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS_PATH = ROOT / "outputs" / "results" / "model_method_experiments.csv"
-PREDICTIONS_PATH = ROOT / "outputs" / "results" / "vehicle_market_price_predictions.csv"
-EXPERIMENT_PREDICTIONS_PATH = ROOT / "outputs" / "results" / "model_method_experiment_predictions.csv"
-IMPORTANCE_PATH = ROOT / "outputs" / "results" / "feature_permutation_importance.csv"
-COLLINEARITY_PATH = ROOT / "outputs" / "results" / "feature_collinearity.csv"
-VIF_PATH = ROOT / "outputs" / "results" / "numeric_feature_vif.csv"
-TUNING_PATH = ROOT / "outputs" / "results" / "selected_model_tuning.csv"
-ANOMALY_SUMMARY_PATH = ROOT / "outputs" / "results" / "anomaly_detection_summary.csv"
-SHAP_GLOBAL_PATH = ROOT / "outputs" / "results" / "shap_global_importance.csv"
-SHAP_LOCAL_PATH = ROOT / "outputs" / "results" / "shap_local_explanations.csv"
+MODEL_RESULTS_DIR = ROOT / "outputs" / "results" / "model_evaluation"
+FEATURE_RESULTS_DIR = ROOT / "outputs" / "results" / "feature_diagnostics"
+ANOMALY_RESULTS_DIR = ROOT / "outputs" / "results" / "anomaly_detection"
+SHAP_RESULTS_DIR = ROOT / "outputs" / "results" / "shap"
+RESULTS_PATH = MODEL_RESULTS_DIR / "model_method_experiments.csv"
+PREDICTIONS_PATH = MODEL_RESULTS_DIR / "vehicle_market_price_predictions.csv"
+EXPERIMENT_PREDICTIONS_PATH = MODEL_RESULTS_DIR / "model_method_experiment_predictions.csv"
+IMPORTANCE_PATH = FEATURE_RESULTS_DIR / "feature_permutation_importance.csv"
+COLLINEARITY_PATH = FEATURE_RESULTS_DIR / "feature_collinearity.csv"
+VIF_PATH = FEATURE_RESULTS_DIR / "numeric_feature_vif.csv"
+TUNING_PATH = MODEL_RESULTS_DIR / "selected_model_tuning.csv"
+ANOMALY_SUMMARY_PATH = ANOMALY_RESULTS_DIR / "anomaly_detection_summary.csv"
+SHAP_GLOBAL_PATH = SHAP_RESULTS_DIR / "shap_global_importance.csv"
+SHAP_LOCAL_PATH = SHAP_RESULTS_DIR / "shap_local_explanations.csv"
 FIGURE_DIR = ROOT / "outputs" / "figures"
 EVALUATIONS = [
     "Dataset 1 chronological validation",

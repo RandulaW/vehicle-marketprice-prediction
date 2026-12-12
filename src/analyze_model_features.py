@@ -19,8 +19,9 @@ from price_prediction import get_models, make_model
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-IMPORTANCE_PATH = ROOT / "outputs" / "results" / "feature_permutation_importance.csv"
-COLLINEARITY_PATH = ROOT / "outputs" / "results" / "feature_collinearity.csv"
+FEATURE_RESULTS_DIR = ROOT / "outputs" / "results" / "feature_diagnostics"
+IMPORTANCE_PATH = FEATURE_RESULTS_DIR / "feature_permutation_importance.csv"
+COLLINEARITY_PATH = FEATURE_RESULTS_DIR / "feature_collinearity.csv"
 IMPORTANCE_MODELS = {"XGBoost"}
 CONFIGURATIONS = [
     ("A: vehicle-only", FEATURES, False),
@@ -93,6 +94,7 @@ def main() -> None:
                 })
 
     correlations, vif = calculate_numeric_diagnostics(training_data)
+    FEATURE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     correlations.to_csv(COLLINEARITY_PATH, index=False)
     vif.to_csv(COLLINEARITY_PATH.with_name("numeric_feature_vif.csv"), index=False)
     pd.DataFrame(importance_rows).to_csv(IMPORTANCE_PATH, index=False)

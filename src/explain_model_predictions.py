@@ -14,9 +14,10 @@ from price_prediction import make_model
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-CANDIDATE_PATH = ROOT / "outputs" / "results" / "price_anomaly_candidates.csv"
-GLOBAL_PATH = ROOT / "outputs" / "results" / "shap_global_importance.csv"
-LOCAL_PATH = ROOT / "outputs" / "results" / "shap_local_explanations.csv"
+CANDIDATE_PATH = ROOT / "outputs" / "results" / "anomaly_detection" / "price_anomaly_candidates.csv"
+SHAP_RESULTS_DIR = ROOT / "outputs" / "results" / "shap"
+GLOBAL_PATH = SHAP_RESULTS_DIR / "shap_global_importance.csv"
+LOCAL_PATH = SHAP_RESULTS_DIR / "shap_local_explanations.csv"
 GLOBAL_SAMPLE_SIZE = 50
 LOCAL_CASES_PER_TAIL = 1
 RANDOM_STATE = 42
@@ -161,6 +162,7 @@ def main() -> None:
                     "shap_contribution_lkr": value,
                 })
 
+    SHAP_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(global_rows).to_csv(GLOBAL_PATH, index=False)
     pd.DataFrame(local_rows).to_csv(LOCAL_PATH, index=False)
     print(f"Saved global SHAP summaries to {GLOBAL_PATH.relative_to(ROOT)}")

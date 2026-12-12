@@ -18,7 +18,7 @@ from price_prediction import make_model
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-RESULT_DIR = ROOT / "outputs" / "results"
+RESULT_DIR = ROOT / "outputs" / "results" / "anomaly_detection"
 CANDIDATE_PATH = RESULT_DIR / "price_anomaly_candidates.csv"
 SUMMARY_PATH = RESULT_DIR / "anomaly_detection_summary.csv"
 THRESHOLD_PATH = RESULT_DIR / "residual_thresholds.csv"

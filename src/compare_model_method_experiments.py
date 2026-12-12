@@ -23,9 +23,10 @@ from price_prediction import make_model, score_model
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-RESULTS_PATH = ROOT / "outputs" / "results" / "model_method_experiments.csv"
-SELECTION_PATH = ROOT / "outputs" / "results" / "model_selection_summary.csv"
-PREDICTIONS_PATH = ROOT / "outputs" / "results" / "model_method_experiment_predictions.csv"
+MODEL_RESULTS_DIR = ROOT / "outputs" / "results" / "model_evaluation"
+RESULTS_PATH = MODEL_RESULTS_DIR / "model_method_experiments.csv"
+SELECTION_PATH = MODEL_RESULTS_DIR / "model_selection_summary.csv"
+PREDICTIONS_PATH = MODEL_RESULTS_DIR / "model_method_experiment_predictions.csv"
 CV_SPLITS = 5
 CV_RANDOM_STATE = 42
 RANDOM_SPLIT_EVAL = "Combined random 80/20 split"

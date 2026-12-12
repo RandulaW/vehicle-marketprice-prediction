@@ -14,8 +14,12 @@ from price_prediction import make_model, score_model
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-RESULTS_PATH = ROOT / "outputs" / "results" / "selected_model_tuning.csv"
-LATER_TEST_PATH = ROOT / "outputs" / "results" / "selected_model_later_test.csv"
+MODEL_RESULTS_DIR = ROOT / "outputs" / "results" / "model_evaluation"
+RESULTS_PATH = MODEL_RESULTS_DIR / "selected_model_tuning.csv"
+LATER_TEST_PATH = MODEL_RESULTS_DIR / "selected_model_later_test.csv"
+MODEL_SELECTION_PATH = MODEL_RESULTS_DIR / "model_selection_summary.csv"
+METHOD_RESULTS_PATH = MODEL_RESULTS_DIR / "model_method_experiments.csv"
+PREDICTION_SUMMARY_PATH = MODEL_RESULTS_DIR / "prediction_results_summary.csv"
 CV_SPLITS = 5
 
 
@@ -104,6 +108,103 @@ def get_candidates() -> list[tuple[str, str, object]]:
             ),
         ),
     ]
+
+
+def save_prediction_summary() -> None:
+    """Write one concise row per model and evaluation approach."""
+    detailed = pd.read_csv(METHOD_RESULTS_PATH)
+    selection = pd.read_csv(MODEL_SELECTION_PATH)
+    rank_lookup = {
+        (row["configuration"], row["model"]): row
+        for row in selection.to_dict("records")
+    }
+
+    def evaluation_name(value: str) -> str:
+        if value.startswith("Dataset 1 forward-chaining CV fold"):
+            return "Dataset 1 forward-chaining CV (5-fold mean)"
+        if value.startswith("Combined shuffled CV fold"):
+            return "Combined shuffled CV (5-fold mean)"
+        return value
+
+    detailed["summary_evaluation"] = detailed["evaluation"].map(evaluation_name)
+    performance_rows = []
+    for (configuration, model, evaluation), group in detailed.groupby(
+        ["configuration", "model", "summary_evaluation"],
+        dropna=False,
+    ):
+        is_cv = "5-fold mean" in evaluation
+        rank_column = (
+            "dataset1_forward_cv_mae_rank"
+            if evaluation.startswith("Dataset 1 forward-chaining CV")
+            else "dataset2_test_mae_rank"
+            if evaluation == "Dataset 2 later-period test"
+            else None
+        )
+        rank = ""
+        if rank_column:
+            rank = rank_lookup.get((configuration, model), {}).get(rank_column, "")
+
+        performance_rows.append({
+            "result_group": "Model comparison",
+            "evaluation": evaluation,
+            "configuration": configuration,
+            "model": model,
+            "cv_folds": len(group) if is_cv else "",
+            "mae_lkr": group["mae_lkr"].mean(),
+            "rmse_lkr": group["rmse_lkr"].mean(),
+            "r2": group["r2"].mean(),
+            "mae_rank": rank,
+        })
+
+    tuning_results = pd.read_csv(RESULTS_PATH)
+    tuning_rows = []
+    for (model, setting), group in tuning_results.groupby(["model", "setting"]):
+        tuning_rows.append({
+            "result_group": "Hyperparameter tuning",
+            "evaluation": "Dataset 1 forward-chaining CV (5-fold mean)",
+            "configuration": "B: vehicle + market context",
+            "model": model,
+            "setting": setting,
+            "cv_folds": group["fold"].nunique(),
+            "mae_lkr": group["mae_lkr"].mean(),
+            "rmse_lkr": group["rmse_lkr"].mean(),
+            "r2": group["r2"].mean(),
+        })
+
+    selected_test = pd.read_csv(LATER_TEST_PATH).iloc[0]
+    tuning_rows.append({
+        "result_group": "Selected tuned candidate",
+        "evaluation": "Dataset 2 later-period test",
+        "configuration": "B: vehicle + market context",
+        "model": selected_test["model"],
+        "setting": selected_test["setting"],
+        "cv_folds": "",
+        "mae_lkr": selected_test["mae_lkr"],
+        "rmse_lkr": selected_test["rmse_lkr"],
+        "r2": selected_test["r2"],
+    })
+
+    prediction_summary = pd.DataFrame(performance_rows + tuning_rows)
+    evaluation_order = {
+        "Dataset 1 chronological validation": 0,
+        "Dataset 1 forward-chaining CV (5-fold mean)": 1,
+        "Combined shuffled CV (5-fold mean)": 2,
+        "Combined random 80/20 split": 3,
+        "Dataset 2 later-period test": 4,
+    }
+    prediction_summary["_evaluation_order"] = prediction_summary[
+        "evaluation"
+    ].map(evaluation_order).fillna(5)
+    prediction_summary = prediction_summary.sort_values(
+        ["result_group", "_evaluation_order", "configuration", "model", "setting"],
+        na_position="first",
+    ).drop(columns="_evaluation_order")
+    prediction_summary.to_csv(
+        PREDICTION_SUMMARY_PATH,
+        index=False,
+        encoding="utf-8-sig",
+    )
+    print(f"Saved concise prediction summary to {PREDICTION_SUMMARY_PATH.relative_to(ROOT)}")
 
 
 def main() -> None:
@@ -200,6 +301,7 @@ def main() -> None:
     later_summary.to_csv(LATER_TEST_PATH, index=False)
     print(f"Saved later-period check to {LATER_TEST_PATH.relative_to(ROOT)}")
     print("Dataset 2 was not used to tune or choose the hyperparameter setting.")
+    save_prediction_summary()
 
 
 if __name__ == "__main__":

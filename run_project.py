@@ -11,6 +11,10 @@ OUTPUT_NOTEBOOK_DIR = ROOT / "outputs" / "notebooks"
 OUTPUT_DIRS = [
     OUTPUT_NOTEBOOK_DIR,
     ROOT / "outputs" / "results",
+    ROOT / "outputs" / "results" / "model_evaluation",
+    ROOT / "outputs" / "results" / "feature_diagnostics",
+    ROOT / "outputs" / "results" / "anomaly_detection",
+    ROOT / "outputs" / "results" / "shap",
     ROOT / "outputs" / "figures",
 ]
 RAW_DATA_FILES = [
@@ -88,7 +92,7 @@ def main() -> None:
 
     print("\nProject run completed.", flush=True)
     print("Executed notebook: outputs/notebooks/data_cleaning_&_EDA_executed.ipynb")
-    print("Results and figures: outputs/results/ and outputs/figures/")
+    print("Results: outputs/results/ (grouped by type); figures: outputs/figures/")
     print("The interactive sample check and Streamlit demo are run separately.")
 
 

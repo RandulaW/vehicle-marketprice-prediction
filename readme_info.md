@@ -126,7 +126,7 @@ configurations were compared where applicable.
 
 ### Results currently saved
 
-Values below come from `outputs/results/` and are rounded. MAE is in
+Values below come from `outputs/results/model_evaluation/` and are rounded. MAE is in
 LKR; lower MAE is better. R-squared is not an accuracy percentage.
 
 | Evaluation | Model/configuration | MAE | R-squared |
@@ -165,9 +165,14 @@ precision, recall or F1.
 SHAP summaries. `src/plot_model_results.py` creates static PNG figures
 under `outputs/figures/`, including model performance,
 cross-validation, actual-versus-predicted, feature diagnostics, anomaly
-and SHAP plots. Tables are under `outputs/results/`, including
-`model_method_experiments.csv`, `selected_model_tuning.csv`,
-`price_anomaly_candidates.csv` and SHAP summaries.
+and SHAP plots. CSV outputs are grouped under `outputs/results/`:
+`model_evaluation/` contains comparison, prediction, cross-validation,
+and tuning results; `feature_diagnostics/` contains permutation
+importance, correlations and VIF; `anomaly_detection/` contains price
+flags, summaries and residual thresholds; and `shap/` contains SHAP
+summaries. The tuning step writes `model_evaluation/prediction_results_summary.csv`,
+a compact combined summary of model comparison, cross-validation,
+later-period test and tuning metrics.
 
 ## Market context and limitations
 

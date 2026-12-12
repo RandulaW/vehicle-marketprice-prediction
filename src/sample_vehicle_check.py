@@ -24,7 +24,7 @@ from price_prediction import make_model
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
 MARKET_DATA_PATH = ROOT / "data" / "processed" / "market_context_monthly.csv"
-THRESHOLD_PATH = ROOT / "outputs" / "results" / "residual_thresholds.csv"
+THRESHOLD_PATH = ROOT / "outputs" / "results" / "anomaly_detection" / "residual_thresholds.csv"
 RANDOM_STATE = 42
 
 
@@ -129,16 +129,16 @@ def get_vehicle_input(
     ].apply(list)
 
     print("Enter the listing month and vehicle details.")
-    print("Market context months:", ", ".join(available_months))
-    print("Policy-period labels recorded in project context:")
-    for policy, months in policy_months.items():
-        print(f"- {policy}: {', '.join(months)}")
+    # print("Market context months:", ", ".join(available_months))
+    # print("Policy-period labels recorded in project context:")
+    # for policy, months in policy_months.items():
+    #     print(f"- {policy}: {', '.join(months)}")
 
     while True:
         listing_month = input("Listing month (YYYY-MM): ").strip()
         if listing_month in available_months:
             break
-        print("No saved market context for that month. Choose one from the list above.")
+        print("No saved market context for that month. Enter another month.")
 
     vehicle_year = ask_number("Manufacturing year", integer=True)
     engine_cc = ask_number("Engine capacity (cc)")

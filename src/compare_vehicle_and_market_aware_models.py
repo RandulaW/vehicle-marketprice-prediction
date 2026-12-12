@@ -17,7 +17,7 @@ from price_prediction import get_models, make_model, score_model
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKET_DATA_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
-PREDICTIONS_PATH = ROOT / "outputs" / "results" / "vehicle_market_price_predictions.csv"
+PREDICTIONS_PATH = ROOT / "outputs" / "results" / "model_evaluation" / "vehicle_market_price_predictions.csv"
 
 
 def make_prediction_rows(
