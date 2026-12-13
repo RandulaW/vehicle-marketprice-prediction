@@ -201,6 +201,16 @@ vehicle features. SHAP uses a 20-row Dataset 1 background sample for its
 reference prediction. These are demo choices, not evidence that one
 model is best for every use.
 
+### Results dashboard
+
+`src/results_dashboard.py` presents the saved project evidence in one
+interactive view: cleaned-data EDA, monthly market context, model
+comparison and validation, tuning, feature diagnostics, anomaly-review
+signals and SHAP explanations. It reads the existing processed tables,
+result CSVs and figures; it does not retrain models or change project
+outputs. Run `python -m streamlit run src/results_dashboard.py` after
+`python run_project.py` has generated the results.
+
 ## Market context and limitations
 
 - `src/prepare_market_context.py` contains a fixed, manually compiled
@@ -282,4 +292,11 @@ The command-line sample check is optional and runs separately:
 
 ```powershell
 .\.venv\Scripts\python.exe src/sample_vehicle_check.py
+```
+
+To view the optional results dashboard after generating the project
+outputs, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run src/results_dashboard.py
 ```

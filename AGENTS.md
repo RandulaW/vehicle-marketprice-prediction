@@ -61,7 +61,7 @@ and EDA notebook to a separate copy, then runs data preparation, model
 comparisons, tuning, feature diagnostics, anomaly analysis, SHAP and
 plotting in order. It requires the two raw CSVs in `data/raw/` and the
 packages in `requirements.txt`. It does not launch the interactive
-terminal sample check.
+sample check or results dashboard.
 
 Important files:
 
@@ -79,6 +79,8 @@ Important files:
   diagnostics and figures.
 - `src/sample_vehicle_check.py`: optional interactive demonstration; run
   separately.
+- `src/results_dashboard.py`: optional interactive view of saved EDA,
+  evaluation and diagnostic outputs; run separately.
 
 ## Working style
 
