@@ -1,6 +1,6 @@
 # Project notes and reproduction guide
 
-**Last reviewed:** 28 November 2026
+**Last reviewed:** 13 December 2026
 **Research topic:** Explainable Machine Learning for Detecting Abnormal
 Used-Vehicle Prices in the Sri Lankan Market
 
@@ -52,6 +52,10 @@ both datasets. Its saved outputs are retained.
   Other unusual prices were retained for the anomaly research.
 - Set four manufacturing years later than listing dates to missing and
   corrected a body-type text-encoding issue.
+- No systematic make/model-specific year-range validation is applied.
+  Suspicious model/year combinations may remain when the source listing
+  does not establish which field is wrong; they should be treated as a
+  data-quality limitation, not silently removed or corrected.
 - Checked exact duplicates; retained rare categories and missing body
   types unless a specific data-quality reason applied. Body type is
   missing for 4,146 listings.
@@ -142,6 +146,14 @@ improvement for Random Forest on the Dataset 2 test. Dataset 2 results
 remain conditional on the price conversion and the shift in time and
 vehicle-label coverage.
 
+An exploratory same-make/model, +/-3-year peer approach was also checked
+for price estimates, residual cutoffs and SHAP references. It was not
+adopted: peers covered 47% of Dataset 2, the peer-median fallback barely
+changed Random Forest MAE (1.612 million to 1.610 million), and conditional
+cutoffs increased high-price flags (1,505 to 3,271). Local SHAP references
+were unavailable for the two most extreme test listings. The experiment
+is outside the main workflow.
+
 ## Anomaly analysis and explanations
 
 `src/analyze_price_anomalies.py` uses relative prediction residuals
@@ -173,6 +185,21 @@ flags, summaries and residual thresholds; and `shap/` contains SHAP
 summaries. The tuning step writes `model_evaluation/prediction_results_summary.csv`,
 a compact combined summary of model comparison, cross-validation,
 later-period test and tuning metrics.
+
+### Interactive demonstrations
+
+The command-line demo fits its model when launched; it does not load a
+serialized model. `src/sample_vehicle_check.py` uses a Random Forest with
+vehicle and market-context features, trained on
+Dataset 1 rows. This is the demo model because Random Forest had the
+lowest MAE on the separate Dataset 2 test among the compared untuned
+models (1.614 million LKR, R-squared 0.541); the tuned XGBoost depth-8
+candidate had lower Dataset 1 forward-CV MAE but higher Dataset 2 test
+MAE (1.799 million LKR). The demo's price cutoffs come from Dataset 1
+out-of-fold residuals, and its LOF profile detector is fit on Dataset 1
+vehicle features. SHAP uses a 20-row Dataset 1 background sample for its
+reference prediction. These are demo choices, not evidence that one
+model is best for every use.
 
 ## Market context and limitations
 
@@ -206,18 +233,19 @@ later-period test and tuning metrics.
   label coverage limit generalization claims.
 - LOF is unsupervised and identifies unusual feature profiles; it does
   not establish unusual prices.
-- The Streamlit demo was added, but a successful rendered form has not
-  yet been confirmed after an initial blank browser view.
 - The proposal PDF is a local file and is not included in Git. Copy it
   separately to another device if needed for report writing.
 
 ## Remaining work
 
-- Run `python run_project.py` end to end after the path updates and
-  confirm regenerated model, anomaly and SHAP outputs.
-- Resolve any Streamlit startup issue and confirm the form works.
-- Review flagged listings as research candidates, then write the final
-  report with the conversion, period-shift and data-coverage limitations.
+- The full `python run_project.py` workflow completed successfully on
+  13 December 2026. It regenerated the cleaned data, model results,
+  diagnostics, anomaly outputs, SHAP files and figures.
+- Write the final report using the saved results and describe the price
+  conversion assumption, separated time periods, data-coverage limits,
+  unresolved make/model year issues and lack of verified anomaly labels.
+- Rerun `python run_project.py` after any later code or source-data
+  changes before quoting updated metrics.
 
 ## Running on another device
 
@@ -250,10 +278,8 @@ time. To run the notebook interactively instead, use:
 .\.venv\Scripts\jupyter.exe notebook "notebooks/data_cleaning_&_EDA.ipynb"
 ```
 
-The command-line sample check and Streamlit form demo are optional and
-run separately:
+The command-line sample check is optional and runs separately:
 
 ```powershell
 .\.venv\Scripts\python.exe src/sample_vehicle_check.py
-.\.venv\Scripts\python.exe -m streamlit run src/sample_vehicle_app.py
 ```

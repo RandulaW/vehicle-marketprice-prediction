@@ -61,7 +61,7 @@ and EDA notebook to a separate copy, then runs data preparation, model
 comparisons, tuning, feature diagnostics, anomaly analysis, SHAP and
 plotting in order. It requires the two raw CSVs in `data/raw/` and the
 packages in `requirements.txt`. It does not launch the interactive
-terminal or Streamlit demos.
+terminal sample check.
 
 Important files:
 
@@ -77,8 +77,8 @@ Important files:
 - `src/analyze_model_features.py`, `src/analyze_price_anomalies.py`,
   `src/explain_model_predictions.py` and `src/plot_model_results.py`:
   diagnostics and figures.
-- `src/sample_vehicle_check.py` and `src/sample_vehicle_app.py`:
-  interactive demonstrations; run separately.
+- `src/sample_vehicle_check.py`: optional interactive demonstration; run
+  separately.
 
 ## Working style
 

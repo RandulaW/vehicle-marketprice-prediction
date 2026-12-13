@@ -321,7 +321,8 @@ def print_result(result: dict, vehicle: pd.DataFrame, listing_month: str) -> Non
         f"{row['usd_lkr_monthly_average']:.1f}, "
         f"policy period '{row['import_policy_environment']}'."
     )
-    print("\nLargest SHAP contributions:")
+    print(f"\nSHAP reference prediction: LKR {result['reference_price']:,.0f}")
+    print("Largest SHAP contributions:")
     for feature, value in result["contributions"].items():
         sign = "+" if value >= 0 else "-"
         label = display_feature(feature, vehicle)
