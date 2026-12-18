@@ -1,6 +1,13 @@
 """Run a sample listing check from the command line."""
 
+from pathlib import Path
+import sys
+
 import pandas as pd
+
+# Support both `python -m src.apps.sample_vehicle_check` and direct script runs.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.apps.vehicle_check_service import (
     build_vehicle,
@@ -66,20 +73,36 @@ def main() -> None:
         print(f"Data coverage note: {coverage_note}")
     print(f"Model estimate: LKR {result['estimate_lkr']:,.0f}")
     print(f"Asking price: LKR {asking:,.0f} ({abs(result['relative_deviation']):.1%} {relation})")
-    print(f"Price review: {result['price_flag']} (global full-history OOF residual cutoffs)")
+    if result["price_threshold_scope"] == "make-model":
+        review_basis = "past listings of this make-model"
+    else:
+        review_basis = "all vehicle types (few matching make-model listings)"
+    print(f"Price review: {result['price_flag']} (range based on {review_basis})")
     print(
         "Relative-deviation cutoffs: "
         f"low {result['low_cutoff']:+.1%} / high {result['high_cutoff']:+.1%}"
     )
     print()
-    print("Vehicle profile:", "unusual pattern flagged" if result["unusual_vehicle_profile"] else "no unusual pattern flagged")
+    profile_basis = (
+        "similar make-model listings"
+        if result["profile_scope"] == "make-model"
+        else "all vehicle types (few matching make-model listings)"
+    )
+    print(
+        "Vehicle profile:",
+        "unusual pattern flagged" if result["unusual_vehicle_profile"] else "no unusual pattern flagged",
+        f"({profile_basis})",
+    )
     print(f"Model: {result['model_name']}")
-    print(f"\nSHAP reference prediction: LKR {result['reference_prediction_lkr']:,.0f}")
+    print(f"\nStarting reference price: LKR {result['reference_prediction_lkr']:,.0f}")
     print(result["shap_reference_description"])
     print(result["shap_summary"])
-    print("SHAP feature contributions relative to the reference (largest absolute impact first):")
-    for feature, amount in result["shap_contributions"]:
-        print(f"- {feature.replace('_', ' ').title()}: {amount:+,.0f} LKR")
+    if result["shap_contributions"]:
+        print("SHAP feature contributions relative to the reference (largest absolute impact first):")
+        for feature, amount in result["shap_contributions"]:
+            print(f"- {feature.replace('_', ' ').title()}: {amount:+,.0f} LKR")
+    else:
+        print("No nonzero feature contributions were produced for this estimate.")
     print("\nSHAP contributions explain the model estimate, not the asking-price flag.")
 
 

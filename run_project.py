@@ -79,7 +79,7 @@ def main() -> None:
     print("\nProject run completed.", flush=True)
     print("Executed notebook: outputs/notebooks/data_cleaning_&_EDA_executed.ipynb")
     print("Results: outputs/results/ (grouped by type); figures: outputs/figures/")
-    print("Optional CLI demo: python -m src.apps.sample_vehicle_check")
+    print("Optional CLI demo: python src/apps/sample_vehicle_check.py")
     print("Vehicle UI: python -m streamlit run src/apps/vehicle_check_app.py")
 if __name__ == "__main__":
     main()

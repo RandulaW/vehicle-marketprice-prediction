@@ -418,8 +418,8 @@ def all_models_prediction_grid(predictions: pd.DataFrame) -> None:
     fig.suptitle("Actual vs predicted asking prices: 10 models", y=.99, fontsize=15)
     fig.text(
         .5, .945,
-        "Vehicle features + USD/LKR | Same 4,082 listings from Dataset 2's latest date-based test split | "
-        "Plot range: LKR 0–30m (outside values clipped) | Dashed line: perfect prediction",
+        "Vehicle features + USD/LKR | Same 4,082 listings from Dataset 2's latest 20% of listing dates | "
+        "Plot range: LKR 0–30m (values above capped) | Dashed line: perfect prediction",
         ha="center", fontsize=9,
     )
     fig.subplots_adjust(left=.07, right=.99, bottom=.08, top=.90,
@@ -485,7 +485,7 @@ def anomaly_plot(summary: pd.DataFrame) -> None:
     for i, (column, label, color) in enumerate([
         ("low_price_flags", "Low-price flags", NAVY),
         ("high_price_flags", "High-price flags", COPPER),
-        ("unusual_vehicle_profiles", "LOF profile flags", TEAL),
+        ("unusual_vehicle_profiles", "Unusual vehicle profiles", TEAL),
     ]):
         bars = ax.bar(
             x + (i - 1) * width,
@@ -498,7 +498,7 @@ def anomaly_plot(summary: pd.DataFrame) -> None:
     ax.set_xticks(x, summary["short"])
     ax.set_ylabel("Share of evaluated listings (%)")
     ax.margins(y=.13)
-    ax.set_title("Review signals from selected model and LOF")
+    ax.set_title("Make-model-aware price and vehicle-profile review flags")
     ax.grid(axis="y", alpha=.2)
     ax.legend(frameon=False)
     fig.tight_layout()
@@ -543,9 +543,14 @@ def shap_plot(global_values: pd.DataFrame, local_values: pd.DataFrame) -> None:
         axes[1].axvline(0, color="#444", linewidth=.8)
         flag_label = str(case_key["price_flag"]).replace("_", " ")
         suffix = "price flag" if flag_label in {"high", "low"} else flag_label
+        background_label = (
+            "make-model reference"
+            if case_key.get("shap_background_scope") == "make-model"
+            else "general reference"
+        )
         axes[1].set_title(
             f"Local contributions: {case_key['make']} {case_key['vehicle_model']} "
-            f"({suffix})"
+            f"({suffix}; {background_label})"
         )
         axes[1].set_xlabel("Contribution to estimated price (LKR millions)")
         axes[1].grid(axis="x", alpha=.2)
