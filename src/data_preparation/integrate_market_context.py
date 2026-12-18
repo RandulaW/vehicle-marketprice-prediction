@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 VEHICLE_PATH = ROOT / "data" / "processed" / "common_vehicle_model_data.csv"
 MARKET_PATH = ROOT / "data" / "processed" / "market_context_monthly.csv"
 OUTPUT_PATH = ROOT / "data" / "processed" / "vehicle_market_model_data.csv"
@@ -43,8 +43,8 @@ def main() -> None:
     print("Rows by source:")
     print(combined.groupby("dataset").size().to_string())
     print("Missing DMT transfer counts:", combined["dmt_car_transfers"].isna().sum())
-    print("Market-aware model features: USD/LKR average and import policy environment.")
-    print("DMT transfers are retained for reference but excluded from model features until coverage is complete.")
+    print("USD/LKR is the selected market-context model feature.")
+    print("Import-policy labels and DMT transfers remain context-only fields.")
 
 
 if __name__ == "__main__":

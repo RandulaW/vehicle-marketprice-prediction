@@ -1,302 +1,105 @@
 # Project notes and reproduction guide
 
-**Last reviewed:** 13 December 2026
-**Research topic:** Explainable Machine Learning for Detecting Abnormal
-Used-Vehicle Prices in the Sri Lankan Market
+**Research topic:** Explainable machine learning for used-vehicle asking-price review in Sri Lanka
+**Last updated:** 18 December 2026
 
-This file records the project decisions and results needed to continue
-the work on another computer. `AGENTS.md` contains the working rules.
+This file summarizes the implemented workflow and current outputs. The notebook and Python source are the implementation source of truth.
 
-## Research aim
+## Research purpose and limits
 
-Estimate expected asking prices for used vehicles in Sri Lanka and flag
-listings that differ substantially from model estimates. A flag is a
-candidate for review, not evidence of fraud. SHAP explains model
-predictions; it is not an anomaly detector.
+The project estimates used-vehicle asking prices and identifies listings whose asking prices differ substantially from estimates. Price flags are prompts for manual review, not proof of fraud or incorrect pricing. LOF identifies unusual combinations of vehicle age, engine capacity and mileage. SHAP explains model estimates; it does not detect anomalies or explain why a seller chose a price.
 
-## Data sources and price decision
+Dataset 1 and Dataset 2 cover separate, short periods. Do not describe them as a continuous time series or make causal claims about exchange rates or other market conditions. Dataset 2 uses the project-approved working conversion `price_lkr = price_original * 100,000`; its source does not independently document this unit, so all Dataset 2 results are conditional on that assumption. Keep `price_original` unchanged.
 
-| Dataset | Source file | Original coverage |
-|---|---|---|
-| Dataset 1: Sri Lanka Vehicle Ads | `vehicles.csv` | 258,888 rows; Cars category has 48,293 listings; listings from 2022-09-06 to 2023-04-02 |
-| Dataset 2: Sri Lankan Second Vehicle/Car Price | `car_price_dataset.csv` | 9,788 listings from 2024-12-03 to 2025-02-05 |
+There are no verified anomaly labels. Do not report precision, recall or F1 as measured anomaly-detection performance. Price outliers are relevant to this research and should not be removed solely for being statistically unusual. DMT transfer counts and import-policy labels are retained as context only; they are not model inputs. USD/LKR is the only market-context model feature.
 
-Sources: [Dataset 1](https://www.kaggle.com/datasets/ivantha/sri-lanka-vehicle-ads-dataset), [Dataset 2](https://www.kaggle.com/datasets/prasadnirmal/srilankan-second-vehiclecar-price-dataset).
+## Data preparation and features
 
-The project uses the user-approved working conversion
-`price_lkr = price_original * 100,000` for Dataset 2. This was adopted
-after reviewing the row values against plausible Sri Lankan listing
-prices. `price_original` remains unchanged. The dataset publisher does
-not independently document the unit, so Dataset 2 metrics and findings
-are conditional on the adopted conversion.
+Raw files are `data/raw/vehicles.csv` and `data/raw/car_price_dataset.csv`; they are not tracked in Git. The notebook `notebooks/data_cleaning_&_EDA.ipynb` cleans and explores both sources. It saves cleaned tables under `data/processed/`. Dataset 1's final cleaned table contains 47,958 rows; Dataset 2 contains 9,788 rows. `src/data_preparation/prepare_model_data.py` harmonizes shared fields, derives vehicle age and creates `common_vehicle_model_data.csv`; `src/data_preparation/integrate_market_context.py` joins monthly context and creates `vehicle_market_model_data.csv`.
 
-## Cleaning and EDA completed
+The modelling target is `price_lkr`. Numeric vehicle inputs are vehicle age, engine capacity and mileage. Categorical vehicle inputs are make, model, transmission, fuel type and condition. The market-aware configuration adds monthly USD/LKR. A combined make-model field is derived for the target-encoding comparison. The model workflow compares vehicle-only and vehicle-plus-exchange-rate configurations; it excludes import-policy categories and DMT counts from model inputs.
 
-The notebook `notebooks/data_cleaning_&_EDA.ipynb` has 77 cells and
-covers data loading, inspection, cleaning and exploratory analysis for
-both datasets. Its saved outputs are retained.
+Preprocessing is fit inside each training pipeline. Numeric gaps use median imputation; category gaps use most-frequent imputation. Random Forest and XGBoost candidates one-hot encode the standard categorical inputs; their combined make-model variants target-encode that derived field within the training pipeline. CatBoost handles its categorical inputs natively. Linear candidates scale numeric values. No global preprocessing is fit before temporal splits.
 
-### Dataset 1
+## Evaluation and selected model
 
-- Selected the Cars category and extracted attributes from `properties`
-  with index alignment.
-- Removed 203 listings with incomplete make, model or year details;
-  most had empty properties and appeared to be wanted/request listings.
-  Excluded `Other brand` as a scope decision; this may remove genuine
-  passenger vehicles and create selection bias.
-- Set engine capacities below 400 cc or above 6,000 cc to missing
-  (357 values); set mileage above 600,000 km to missing (96 values).
-- Removed 14 listings without usable prices and seven clearly
-  implausible prices: LKR 1, 2, 84, 1,234, 2,150, 1 billion and
-  1.98 billion.
-  Other unusual prices were retained for the anomaly research.
-- Set four manufacturing years later than listing dates to missing and
-  corrected a body-type text-encoding issue.
-- No systematic make/model-specific year-range validation is applied.
-  Suspicious model/year combinations may remain when the source listing
-  does not establish which field is wrong; they should be treated as a
-  data-quality limitation, not silently removed or corrected.
-- Checked exact duplicates; retained rare categories and missing body
-  types unless a specific data-quality reason applied. Body type is
-  missing for 4,146 listings.
-- Final cleaned data: **47,958 rows, 39 columns**. Price is positive and
-  complete; price range is LKR 38,500 to 249,000,000; median is LKR
-  5,100,000. Engine capacity has 357 missing values (remaining range
-  400-6,000 cc); mileage has 96 missing values (remaining range
-  0-600,000 km); four future years were set missing.
+`src/modeling/final_model_evaluation.py` writes one consolidated table: `outputs/results/model_evaluation/model_evaluation_results.csv`. It contains a feature-free median baseline and ten candidate variants: Linear Regression, Ridge and their log-target versions; one-hot and combined make-model target-encoded Random Forest; one-hot and combined make-model target-encoded XGBoost; and CatBoost with separate make/model or combined make-model handling. Results include Dataset 1 chronological validation, five expanding-window forward-chaining folds and their mean on the development period, a supplementary Dataset 1-training-to-full-Dataset-2 comparison, and the latest 20% of Dataset 2 dates. The full-Dataset-2 comparison trains only on Dataset 1 and differs from the latest-20%-date test. The table includes split sizes/dates and MAE, RMSE and R-squared; selected demo variants are marked in `selected_for_demo`.
 
-### Dataset 2
+The same evaluation script writes `make_model_split_coverage.csv`. For each principal split and forward-CV fold, it records distinct make-model pairs in training and evaluation, plus evaluation rows and pairs seen or unseen in that fold's training data. It also records the existing 30-row training-support experiment. This is a coverage diagnostic, not a separate model score or a rule for removing rare pairs.
 
-- Standardized field names and converted dates and numeric columns;
-  retained rare categories and did not remove exact or near-duplicate
-  listings without justification.
-- Checked duplicate vehicle details manually as possible separate
-  advertisements; `Unnamed: 0` is an original index, not a model feature.
-- Kept `price_original` and created `price_lkr` using the adopted
-  conversion above.
-- Final cleaned data: **9,788 rows, 18 columns**. No missing prices,
-  non-positive prices, future manufacturing years, negative mileage or
-  exact duplicate rows were found in the final notebook checks.
-- Under the adopted conversion, `price_lkr` ranges from LKR 265,000 to
-  LKR 79,000,000, with a median of LKR 4,300,000.
-- During model-table preparation, mileage above 600,000 km is set to
-  missing (33 Dataset 2 records); those listings are retained.
-- Dataset 2 median values are year 2009, engine capacity 1,300 cc,
-  mileage 176,000 km and `price_original` 43 (LKR 4,300,000 after the
-  adopted conversion).
+`src/visualization/plot_model_results.py` writes `outputs/results/data_diagnostics/period_feature_summary.csv` with the means and row counts for the four periods shown in `dataset_period_distribution_comparison.png`. The figure is read back from this CSV, keeping its plotted values traceable to the saved table; the CSV does not include the unplotted full-Dataset-2 aggregate.
 
-EDA includes numerical and categorical distributions, price against
-year and mileage, Spearman correlations, linear trend lines and LOWESS
-smoothers. Dataset 2 smoothing groups by feature value and uses median
-price to avoid the earlier LOWESS warning.
+`src/modeling/tune_selected_models.py` compares Random Forest leaf sizes, XGBoost depths and CatBoost depths using the same five combined-development forward-chaining folds. It saves fold scores and per-setting means in `outputs/results/model_evaluation/hyperparameter_tuning_results.csv`; the latest 20% of Dataset 2 is not used to tune. `hyperparameter_tuning_comparison.png` shows mean MAE and fold-to-fold standard deviation for each setting. The lowest-mean setting within each family is marked in the tuning table and plot; this setting comparison is reported separately from the main model-comparison table.
 
-## Modelling and evaluation
+Dataset 1 validation uses its first 80% of distinct dates for training and last 20% for validation (38,910 / 9,048 rows). Dataset 2 is split by distinct dates: its earlier 80% (5,706 rows) is added to all Dataset 1 rows, giving a 53,664-row development pool; its latest 20% (4,082 rows, 24 January–5 February 2025) is evaluated as the later-period test. Five forward-chaining folds on the development pool are used for model selection. The selected model is then refit on the development pool for the test prediction artifact; a separate demo model is fitted on the complete combined table after evaluation.
 
-`src/prepare_model_data.py` builds a common vehicle table by appending
-the two periods. It derives vehicle age from listing year and
-manufacturing year, standardizes category text, and preserves source
-and period labels. Common model features are:
+The additional Dataset 1-training-to-full-Dataset-2 comparison uses 47,958 Dataset 1 training listings and all 9,788 Dataset 2 listings for evaluation. It is a separate-period benchmark for a Dataset 1-only training setup. Its scores are not used to select the model, and they should not be compared as if they used the same training and test rows as the current development/latest-20% test protocol.
 
-- Numeric: vehicle age, engine capacity and mileage.
-- Categorical: make, model, transmission, fuel type and condition.
-- Market-aware configuration: listing-month USD/LKR average and import
-  policy environment.
+**Final demo selection:** Random Forest with combined make-model target encoding and USD/LKR. Selection followed review of all variants and evaluation setups, prioritising MAE on the latest 20% of Dataset 2 dates for the intended later-period use case. On this evaluation (53,664 training rows; 4,082 evaluation rows), it has MAE LKR 697,750, RMSE LKR 1.600m and R-squared 0.870. It is not a universal metric winner: XGBoost depth 8 with USD/LKR has the lowest five-fold forward-CV MAE (LKR 1.077m), and lowest latest-20% RMSE (LKR 1.524m) and highest R-squared (0.882). Ordinary Random Forest with USD/LKR has the lowest MAE (LKR 1.582m) on the supplementary Dataset 1-training-to-full-Dataset-2 comparison. Because latest-20% results informed selection, they are selection evidence rather than an independent final test. Results remain conditional on Dataset 2 price conversion and the short, separate periods; independent later-period data are needed for confirmation.
 
-Body type is Dataset 1 only; location and equipment fields were not used
-in the common model feature set. DMT monthly transfer counts are kept in
-the market context file but excluded from models because December 2024
-coverage is unavailable.
+The selected final estimator is a single global model, not a separate estimator for each make-model group. Rare groups are retained; the exploratory minimum-support filter did not improve all methods consistently. No sample-specific model training is performed. See the one consolidated results table for all candidate scores and folds.
 
-Imputation and one-hot encoding are part of each model pipeline and fit
-on training rows only. Numeric scaling is used for linear and
-regularized models; tree models do not need it. Evaluation includes a
-chronological Dataset 1 validation, Dataset 2 as a separate later-period
-test, forward-chaining cross-validation on Dataset 1, and separate
-shuffled cross-validation and random 80/20 split comparisons on the
-combined table. Random splits can mix the separated periods and do not
-replace the later-period test. Features were chosen from shared fields
-and research relevance; permutation importance and collinearity were
-reviewed after fitting, with no separate automated feature-selection
-step. The two source periods are not continuous, so results do not
-establish causal effects.
+## Feature diagnostics, anomaly review and SHAP
 
-The numeric feature collinearity checks found a maximum VIF of 1.62 in
-the Dataset 1 training rows. This did not indicate a strong numeric
-collinearity concern for the features checked.
+`src/diagnostics/analyze_model_features.py` evaluates the selected model using Dataset 2 permutation importance and computes VIF/correlation for the numeric development features. These are diagnostics, not automatic feature-selection rules. The latest outputs are in `outputs/results/feature_diagnostics/`.
 
-Models include Linear Regression, log-target Linear Regression, Ridge,
-Random Forest and XGBoost. Both vehicle-only and vehicle-plus-market
-configurations were compared where applicable.
+`src/diagnostics/analyze_price_anomalies.py` produces two separate review signals from the selected model:
 
-### Results currently saved
+- **Price deviation:** relative deviation is `actual_lkr / predicted_lkr - 1`. For each evaluation, model-specific low/high cutoffs are the 2.5th and 97.5th percentiles of selected-model out-of-fold deviations. Dataset 1 validation uses pre-validation OOF dates; the Dataset 2 later-period test uses all development-period OOF deviations. Flags outside these limits are candidates for review.
+- **Vehicle profile:** LOF is fit on the corresponding training pool using age, engine capacity and mileage only. Price is not used.
 
-Values below come from `outputs/results/model_evaluation/` and are rounded. MAE is in
-LKR; lower MAE is better. R-squared is not an accuracy percentage.
+The two evaluation cutoff pairs are used only for their matching evaluation listings. The interactive demo uses a third pair calibrated from forward-chaining OOF predictions across the complete history; its row is marked `purpose=demo` in `residual_thresholds.csv`. This keeps the demo's all-history model fit and cutoff calibration population aligned while ensuring each calibration prediction is out of fold. The cutoffs are still global across vehicle groups, so a flag means the listing is unusual relative to the overall model-error distribution, not necessarily relative to its make-model peers.
 
-| Evaluation | Model/configuration | MAE | R-squared |
-|---|---|---:|---:|
-| Dataset 1 forward-chaining CV, mean | Log-target Linear Regression, vehicle-only | 1.235 million | 0.865 |
-| Dataset 2 later-period test | Random Forest, vehicle + market context | 1.614 million | 0.541 |
-| Dataset 2 later-period test | Random Forest, vehicle-only | 1.616 million | 0.533 |
-| Dataset 2 later-period test | Tuned XGBoost, depth 8 | 1.799 million | 0.495 |
-| Dataset 2 later-period test | Log-target Linear Regression, vehicle-only | 1.840 million | -0.019 |
+The selected-Random-Forest summary reports 162 low and 185 high price flags on Dataset 1 validation, and 72 low and 118 high flags on the Dataset 2 latest-20%-of-dates evaluation. LOF reports 477 and 360 unusual profiles respectively. The demo uses a separate full-history cutoff pair, not either evaluation pair. These counts are review signals, not validated detection accuracy.
 
-No model leads every evaluation. Market context gives only a small
-improvement for Random Forest on the Dataset 2 test. Dataset 2 results
-remain conditional on the price conversion and the shift in time and
-vehicle-label coverage.
+`src/diagnostics/explain_model_predictions.py` uses TreeSHAP with the selected Random Forest to explain 50 sampled Dataset 2 estimates, one Toyota Aqua estimate within the price cutoffs, and one low-price-flag example. The Aqua is one specific listing, not a general average for all Aqua vehicles; it is illustrative and does not independently verify the asking price. Twenty development rows define the SHAP background/reference prediction. Signed contributions for an explained listing add to the reference to reconstruct that model estimate. Global importance summarizes mean absolute contributions across the 50 listings. The interactive demo computes fresh local contributions for each submitted input using the same selected model; it does not reuse saved Dataset 2 local explanations.
 
-An exploratory same-make/model, +/-3-year peer approach was also checked
-for price estimates, residual cutoffs and SHAP references. It was not
-adopted: peers covered 47% of Dataset 2, the peer-median fallback barely
-changed Random Forest MAE (1.612 million to 1.610 million), and conditional
-cutoffs increased high-price flags (1,505 to 3,271). Local SHAP references
-were unavailable for the two most extreme test listings. The experiment
-is outside the main workflow.
+## Main output files and figures
 
-## Anomaly analysis and explanations
+- `outputs/results/model_evaluation/model_evaluation_results.csv` — one table for all model/configuration/evaluation rows, folds and metrics.
+- `outputs/results/model_evaluation/make_model_split_coverage.csv` — distinct make-model counts and seen/unseen evaluation coverage for temporal splits and CV folds.
+- `outputs/results/data_diagnostics/period_feature_summary.csv` — period means and row counts used directly to draw the period comparison figure.
+- `outputs/results/model_evaluation/selected_model_evaluation_predictions.csv` — selected-model evaluation predictions plus full-history OOF predictions used only for demo cutoff calibration.
+- `outputs/results/model_evaluation/dataset2_latest20_all_model_predictions.csv` — all ten model variants' predictions on the identical Dataset 2 latest-period listings, using the vehicle + USD/LKR configuration.
+- `outputs/results/anomaly_detection/residual_thresholds.csv`, `anomaly_detection_summary.csv`, and `price_anomaly_candidates.csv` — calibration limits, counts and listing-level review signals.
+- `outputs/results/feature_diagnostics/` — selected-model permutation importance, VIF and numeric correlations.
+- `outputs/results/shap/` — global and local prediction explanations.
+- `outputs/figures/model_metrics_comparison.png` — MAE, RMSE and R² across Dataset 1 validation, forward CV, the Dataset 1-to-full-Dataset-2 comparison, and the latest-20%-of-Dataset-2 test.
+- `outputs/figures/mae_across_evaluations.png` — model MAE lines across the four evaluation setups; the splits differ in training data as well as evaluation period.
+- `outputs/figures/hyperparameter_tuning_comparison.png` — forward-CV MAE means and fold variation across the tested tree settings.
+- `outputs/figures/all_models_dataset2_actual_vs_predicted.png` — 4–4–2 actual-versus-predicted panels for all ten model variants on the same 4,082 latest-period listings. Axes focus on LKR 0–30m for readability; values outside that range are clipped, while evaluation metrics use all listings and the full price range.
+- `outputs/figures/anomaly_detection_comparison.png`, `selected_model_feature_diagnostics.png`, `shap_model_explanations.png`, and `dataset_period_distribution_comparison.png` — review signals, feature checks, explanations and the Dataset 1 / Dataset 2 period subsets.
+- `outputs/figures/project_architecture_overview.png` - manually maintained project-flow diagram.
+- `outputs/figures/oof_cutoff_calibration_explainer.png` - explanatory figure produced by separate, locally ignored `src/visualization/plot_oof_cutoff_calibration_explainer.py`; it is not part of `run_project.py` or a model-result dependency.
 
-`src/analyze_price_anomalies.py` uses relative prediction residuals
-with thresholds calibrated from out-of-fold Dataset 1 residuals and
-compares them with LOF on vehicle age, engine capacity and mileage. The
-current summary reports:
+## Reproduction and interactive demos
 
-| Evaluation/model | Low-price flags | High-price flags | LOF profile flags |
-|---|---:|---:|---:|
-| Dataset 1 validation, Random Forest | 100 | 107 | 477 |
-| Dataset 1 validation, XGBoost depth 8 | 165 | 167 | 477 |
-| Dataset 2 test, Random Forest | 105 | 1,505 | 275 |
-| Dataset 2 test, XGBoost depth 8 | 133 | 3,123 | 275 |
-
-The high Dataset 2 flag counts may reflect cross-period underprediction
-and domain shift as well as unusual listings. Flags are review
-candidates, not labels. There are no suitable verified labels for
-precision, recall or F1.
-
-`src/explain_model_predictions.py` writes global and selected-listing
-SHAP summaries. `src/plot_model_results.py` creates static PNG figures
-under `outputs/figures/`, including model performance,
-cross-validation, actual-versus-predicted, feature diagnostics, anomaly
-and SHAP plots. CSV outputs are grouped under `outputs/results/`:
-`model_evaluation/` contains comparison, prediction, cross-validation,
-and tuning results; `feature_diagnostics/` contains permutation
-importance, correlations and VIF; `anomaly_detection/` contains price
-flags, summaries and residual thresholds; and `shap/` contains SHAP
-summaries. The tuning step writes `model_evaluation/prediction_results_summary.csv`,
-a compact combined summary of model comparison, cross-validation,
-later-period test and tuning metrics.
-
-### Interactive demonstrations
-
-The command-line demo fits its model when launched; it does not load a
-serialized model. `src/sample_vehicle_check.py` uses a Random Forest with
-vehicle and market-context features, trained on
-Dataset 1 rows. This is the demo model because Random Forest had the
-lowest MAE on the separate Dataset 2 test among the compared untuned
-models (1.614 million LKR, R-squared 0.541); the tuned XGBoost depth-8
-candidate had lower Dataset 1 forward-CV MAE but higher Dataset 2 test
-MAE (1.799 million LKR). The demo's price cutoffs come from Dataset 1
-out-of-fold residuals, and its LOF profile detector is fit on Dataset 1
-vehicle features. SHAP uses a 20-row Dataset 1 background sample for its
-reference prediction. These are demo choices, not evidence that one
-model is best for every use.
-
-### Results dashboard
-
-`src/results_dashboard.py` presents the saved project evidence in one
-interactive view: cleaned-data EDA, monthly market context, model
-comparison and validation, tuning, feature diagnostics, anomaly-review
-signals and SHAP explanations. It reads the existing processed tables,
-result CSVs and figures; it does not retrain models or change project
-outputs. Run `python -m streamlit run src/results_dashboard.py` after
-`python run_project.py` has generated the results.
-
-## Market context and limitations
-
-- `src/prepare_market_context.py` contains a fixed, manually compiled
-  monthly table; it does not download live data. It now covers
-  September 2022 through September 2026, the latest published monthly
-  exchange-rate period checked on 28 November 2026. Exchange-rate, DMT
-  and policy source URLs are stored with each row. The sources are the
-  CBSL monthly average spot-rate series, DMT monthly transfer reports
-  and official import-policy gazettes.
-- The DMT 2025 report lists 12,649 car transfers in January and 12,716
-  in February. The project table previously had these values reversed;
-  they have been corrected. Verified March-December 2025 counts have
-  also been added. December 2024 remains missing, and 2026 transfer
-  counts are not in the available monthly report. DMT counts remain
-  excluded from the model features.
-- Market factors are joined by **listing month**, not manufacturing
-  year.
-- Dataset 1 covers only the `suspended` policy label and USD/LKR rates
-  from 321.4 to 363.4. Later periods have unseen policy categories
-  and/or rates outside that training range; their effects are not
-  reliably learned.
-- The demo can now look up monthly context through September 2026.
-  Policy labels for the 2026 duty changes are descriptive context; those
-  periods are not represented in model training. Newer-date demo results
-  are out-of-period estimates and have not been accuracy-tested.
-- The December 2024 DMT count is missing from the current project table.
-  The DMT site lists a 2024 monthly-transfer report; verify its December
-  car count before considering transfer counts as model features.
-- The datasets cover separated periods. Temporal change and different
-  label coverage limit generalization claims.
-- LOF is unsupervised and identifies unusual feature profiles; it does
-  not establish unusual prices.
-- The proposal PDF is a local file and is not included in Git. Copy it
-  separately to another device if needed for report writing.
-
-## Remaining work
-
-- The full `python run_project.py` workflow completed successfully on
-  13 December 2026. It regenerated the cleaned data, model results,
-  diagnostics, anomaly outputs, SHAP files and figures.
-- Write the final report using the saved results and describe the price
-  conversion assumption, separated time periods, data-coverage limits,
-  unresolved make/model year issues and lack of verified anomaly labels.
-- Rerun `python run_project.py` after any later code or source-data
-  changes before quoting updated metrics.
-
-## Running on another device
-
-The raw datasets and generated outputs are excluded from Git. After
-cloning, copy these source files into `data/raw/`:
-
-```text
-vehicles.csv
-car_price_dataset.csv
-```
-
-The runner regenerates cleaned and processed tables, model results and
-figures; the previous device's generated files are not needed.
-
-Then, from the project folder:
+Place both raw CSV files under `data/raw/`, install `requirements.txt`, activate the project environment, then run from the repository root:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe run_project.py
+python run_project.py
 ```
 
-The runner executes the notebook into
-`outputs/notebooks/data_cleaning_&_EDA_executed.ipynb`, then runs the
-data preparation, modelling, diagnostics, SHAP and plotting scripts in
-order. It stops if a step fails. Model comparison and tuning can take
-time. To run the notebook interactively instead, use:
+The runner executes the cleaning/EDA notebook to a separate copy, prepares the common and market-aware tables, evaluates candidate models on the stated splits, fits the configured final demo model, generates its full-history OOF calibration predictions, and creates diagnostics, anomaly/SHAP outputs and analytical figures. The architecture and cutoff-calibration diagrams are maintained separately and are not generated by `run_project.py`. Model choice follows the documented comparison across splits, not automatically the forward-CV MAE winner. The runner does not launch either interactive app.
+
+Python source is grouped by the project stages: `src/data_preparation/`, `src/modeling/`, `src/diagnostics/`, `src/visualization/` and `src/apps/`. The shared model definitions live in `src/modeling/model_workflow.py`; the notebook remains the cleaning/EDA stage.
+
+Run a terminal vehicle check:
 
 ```powershell
-.\.venv\Scripts\jupyter.exe notebook "notebooks/data_cleaning_&_EDA.ipynb"
+python -m src.apps.sample_vehicle_check
 ```
 
-The command-line sample check is optional and runs separately:
+Run the Streamlit vehicle-check demo:
 
 ```powershell
-.\.venv\Scripts\python.exe src/sample_vehicle_check.py
+python -m streamlit run src/apps/vehicle_check_app.py
 ```
 
-To view the optional results dashboard after generating the project
-outputs, run:
+The sample check uses the final selected model trained on the complete combined table and looks up the saved monthly USD/LKR context. It loads one demo-specific pair of global residual cutoffs, calibrated from the 2.5th and 97.5th percentiles of full-history forward-chaining OOF deviations (52,250 rows in the current output), plus an LOF detector fitted on the full combined table. Each OOF prediction is generated by an expanding-window model that did not train on that listing. These cutoffs apply to every make/model; they are not vehicle-specific. The demo displays a coverage note if the chosen month has no vehicle listings in training, even when monthly USD/LKR context is available. The saved exchange-rate series currently extends to September 2026, but vehicle listings end in February 2025; rate availability does not validate predictions for later listing months. The final model has more training data than each OOF fold model, so the calibration is an empirical approximation rather than a guarantee of equal error distributions. Inputs outside the observed vehicle-data periods are outside the tested temporal range.
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run src/results_dashboard.py
-```
+The evaluation cutoffs remain distinct: Dataset 1 validation uses pre-validation development OOF deviations; the latest-20%-of-Dataset-2 evaluation uses development-period OOF deviations. Neither evaluation row is reused as the demo cutoff. `residual_thresholds.csv` stores all three purposes, and the demo loads only the row marked `purpose=demo`.
+
+## Reproduction on another computer
+
+Raw datasets and generated outputs are excluded from Git. Copy `vehicles.csv` and `car_price_dataset.csv` into `data/raw/`, create/activate a virtual environment, install `requirements.txt`, and run `python run_project.py`. Do not add private or large source datasets to Git.

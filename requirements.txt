@@ -8,5 +8,6 @@ seaborn
 statsmodels
 scikit-learn
 xgboost
+catboost
 shap
 streamlit

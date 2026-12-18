@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLEAN_DIR = ROOT / "data" / "processed"
 OUTPUT_PATH = ROOT / "data" / "processed" / "common_vehicle_model_data.csv"
 
@@ -80,6 +80,12 @@ def main() -> None:
     earlier = prepare_dataset(CLEAN_DIR / "df1_clean.csv", "dataset_1", "earlier")
     later = prepare_dataset(CLEAN_DIR / "df2_clean.csv", "dataset_2", "later")
     model_data = pd.concat([earlier, later], ignore_index=True)
+    distinct_make_model_pairs = model_data[["make", "model"]].drop_duplicates().shape[0]
+    print(
+        f"Distinct makes: {model_data['make'].nunique():,} | "
+        f"distinct models: {model_data['model'].nunique():,} | "
+        f"distinct make-model pairs: {distinct_make_model_pairs:,}"
+    )
 
     report_quality(model_data)
 

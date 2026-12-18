@@ -12,6 +12,7 @@ OUTPUT_DIRS = [
     OUTPUT_NOTEBOOK_DIR,
     ROOT / "outputs" / "results",
     ROOT / "outputs" / "results" / "model_evaluation",
+    ROOT / "outputs" / "models",
     ROOT / "outputs" / "results" / "feature_diagnostics",
     ROOT / "outputs" / "results" / "anomaly_detection",
     ROOT / "outputs" / "results" / "shap",
@@ -60,41 +61,25 @@ def main() -> None:
     )
 
     steps = [
-        ("Check cleaned datasets", "src/cleaned_datasets_compatibility.py"),
-        ("Prepare market context", "src/prepare_market_context.py"),
-        ("Prepare vehicle modelling data", "src/prepare_model_data.py"),
-        ("Join market context", "src/integrate_market_context.py"),
-        ("Check preprocessing and data splits", "src/model_preprocessing.py"),
-        (
-            "Evaluate vehicle-only models (Linear Regression, Random Forest, XGBoost)",
-            "src/price_prediction.py",
-        ),
-        (
-            "Compare vehicle-only and market-aware models",
-            "src/compare_vehicle_and_market_aware_models.py",
-        ),
-        (
-            "Compare model methods and validation approaches",
-            "src/compare_model_method_experiments.py",
-        ),
-        ("Tune selected models", "src/tune_selected_models.py"),
-        (
-            "Analyze feature importance and collinearity",
-            "src/analyze_model_features.py",
-        ),
-        ("Detect price anomalies", "src/analyze_price_anomalies.py"),
-        ("Prepare SHAP explanations", "src/explain_model_predictions.py"),
-        ("Create result plots", "src/plot_model_results.py"),
+        ("Check cleaned datasets", "src.data_preparation.cleaned_datasets_compatibility"),
+        ("Prepare market context", "src.data_preparation.prepare_market_context"),
+        ("Prepare vehicle modelling data", "src.data_preparation.prepare_model_data"),
+        ("Join market context", "src.data_preparation.integrate_market_context"),
+        ("Evaluate models on shared chronological splits", "src.modeling.final_model_evaluation"),
+        ("Compare tree-model settings with forward CV", "src.modeling.tune_selected_models"),
+        ("Analyze feature importance and collinearity", "src.diagnostics.analyze_model_features"),
+        ("Detect price anomalies", "src.diagnostics.analyze_price_anomalies"),
+        ("Prepare SHAP explanations", "src.diagnostics.explain_model_predictions"),
+        ("Create result plots", "src.visualization.plot_model_results"),
     ]
 
-    for label, script in steps:
-        run_step(label, [sys.executable, script])
+    for label, module in steps:
+        run_step(label, [sys.executable, "-m", module])
 
     print("\nProject run completed.", flush=True)
     print("Executed notebook: outputs/notebooks/data_cleaning_&_EDA_executed.ipynb")
     print("Results: outputs/results/ (grouped by type); figures: outputs/figures/")
-    print("The interactive sample check and results dashboard run separately.")
-
-
+    print("Optional CLI demo: python -m src.apps.sample_vehicle_check")
+    print("Vehicle UI: python -m streamlit run src/apps/vehicle_check_app.py")
 if __name__ == "__main__":
     main()

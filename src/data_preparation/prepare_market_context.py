@@ -1,14 +1,15 @@
-"""Prepare sourced monthly market context for the vehicle listing periods."""
+"""Prepare sourced monthly market context for vehicle-listing checks."""
 
 from pathlib import Path
 
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_PATH = ROOT / "data" / "processed" / "market_context_monthly.csv"
 
 # Monthly USD/LKR spot averages are shown to one decimal in the CBSL series.
+# DMT counts are left blank for months without a cited monthly count.
 MARKET_CONTEXT = [
     ("2022-09", 362.4, 6966, "suspended"),
     ("2022-10", 363.1, 6658, "suspended"),
@@ -18,6 +19,25 @@ MARKET_CONTEXT = [
     ("2023-02", 362.0, 8045, "suspended"),
     ("2023-03", 329.5, 10042, "suspended"),
     ("2023-04", 321.4, 7271, "suspended"),
+    ("2023-05", 310.2, None, "suspended"),
+    ("2023-06", 301.3, None, "suspended"),
+    ("2023-07", 319.3, None, "suspended"),
+    ("2023-08", 321.6, None, "suspended"),
+    ("2023-09", 322.8, None, "suspended"),
+    ("2023-10", 324.7, None, "suspended"),
+    ("2023-11", 328.3, None, "suspended"),
+    ("2023-12", 326.7, None, "suspended"),
+    ("2024-01", 321.2, None, "suspended"),
+    ("2024-02", 312.6, None, "suspended"),
+    ("2024-03", 305.7, None, "suspended"),
+    ("2024-04", 299.4, None, "suspended"),
+    ("2024-05", 299.7, None, "suspended"),
+    ("2024-06", 303.8, None, "suspended"),
+    ("2024-07", 303.8, None, "suspended"),
+    ("2024-08", 300.7, None, "suspended"),
+    ("2024-09", 301.2, None, "suspended"),
+    ("2024-10", 293.8, None, "suspended"),
+    ("2024-11", 292.0, None, "suspended"),
     ("2024-12", 291.7, None, "suspension_then_reopening"),
     ("2025-01", 296.2, 12649, "reopening_transition"),
     ("2025-02", 296.8, 12716, "reopened_under_controls"),
@@ -69,7 +89,7 @@ def source_for_transfers(month: str) -> str:
 
 
 def main() -> None:
-    """Write one row per month covered by either vehicle dataset."""
+    """Write one row for each month with supported market context."""
     columns = [
         "listing_month",
         "usd_lkr_monthly_average",

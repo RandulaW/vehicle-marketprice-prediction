@@ -6,3 +6,5 @@
 /.venv/
 __pycache__/
 *.py[cod]
+/src/visualization/plot_oof_cutoff_calibration_explainer.py
+/reports/final_report_draft.docx
