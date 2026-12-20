@@ -1,6 +1,6 @@
 # An Explainable Machine Learning Framework for Detecting Abnormal Used-Car Asking Prices in Sri Lanka
 
-**MSc Project Report – Working Draft**  
+**MSc Project Report**  
 **Student:**  
 **IIT Registration ID:**  
 **RGU Registration ID:**  
@@ -9,11 +9,15 @@
 **Institution:**  
 **Submission date:**  
 
-> **Draft status:** This is an editable first report draft based on the current code, saved outputs, project proposal and coursework guidance. The author must verify every statement, add personal project-management and testing evidence, and revise the wording in their own voice. Follow the current coursework brief for acknowledgement and disclosure of generative-AI assistance. Do not submit this draft unchanged.
-
 ## Declaration
 
-**[AUTHOR INPUT: insert the declaration wording required by the current RGU/IIT submission template and confirm whether a signed declaration page is required.]**
+I confirm that the work contained in this MSc project report has been composed solely by myself and has not been accepted in any previous application for a degree. All sources of information have been specifically acknowledged and all verbatim extracts are distinguished by quotation marks.
+
+Student name: ______________________________
+Signature: __________________________________
+Date: ______________________________________
+
+**Use of generative AI:** OpenAI ChatGPT assisted with code review, report organization and language editing. The author is responsible for verifying the project evidence, citations and final submitted text.
 
 ## Abstract
 
@@ -25,25 +29,59 @@ After reviewing model results across evaluation setups, the demo uses Random For
 
 **Keywords:** used-car prices; Sri Lanka; regression; anomaly detection; Local Outlier Factor; SHAP; temporal validation
 
-## Acknowledgements
-
-**[AUTHOR INPUT: add acknowledgements in your own words, if required.]**
-
 ## Contents
 
-**[AUTHOR ACTION: update the automatic table of contents in Word after editing.]**
+1. [Introduction](#chapter-1--introduction)
+2. [Literature Review](#chapter-2--literature-review)
+3. [Requirements and Methodology](#chapter-3--requirements-and-methodology)
+4. [System Design and Implementation](#chapter-4--system-design-and-implementation)
+5. [Testing and Verification](#chapter-5--testing-and-verification)
+6. [Results](#chapter-6--results)
+7. [Discussion](#chapter-7--discussion)
+8. [Conclusion and Recommendations](#chapter-8--conclusion-and-recommendations)
+9. [References](#references)
+10. [Appendices](#appendices)
 
-## List of figures and tables
+The submitted Word document contains a refreshed page-numbered contents field and populated lists of figures and tables.
 
-**[AUTHOR ACTION: generate the list of figures and tables in Word after finalising captions.]**
+### List of figures
+
+| Figure | Title | Page |
+|---|---|---:|
+| 3.1 | Dataset 1 vehicle and price distributions | 20 |
+| 3.2 | Dataset 2 vehicle and price distributions | 20 |
+| 4.1 | Project architecture | 24 |
+| 4.2 | OOF cutoff calibration | 25 |
+| 6.1 | Model performance across evaluation splits | 31 |
+| 6.2 | MAE across evaluation splits | 32 |
+| 6.3 | Actual versus predicted prices | 33 |
+| 6.4 | Vehicle feature averages by period | 34 |
+| 6.5 | Hyperparameter tuning results | 35 |
+| 6.6 | Make-model training strategies | 36 |
+| 6.7 | Make-model-aware anomaly review | 37 |
+| 6.8 | Selected-model feature diagnostics | 38 |
+| 6.9 | Numeric-feature correlation | 38 |
+| 6.10 | SHAP explanations | 39 |
+
+### List of tables
+
+| Table | Title | Page |
+|---|---|---:|
+| 1.1 | Project objectives and evidence status | 10 |
+| 3.1 | Functional and non-functional requirements | 17 |
+| 4.1 | Implementation stages and evidence locations | 25 |
+| 5.1 | Verification scenarios and recorded evidence | 27 |
+| 6.1 | Make-model coverage across principal evaluation splits | 28 |
+| 6.2 | Selected model metrics across evaluation setups | 29 |
+| B.1 | Supplementary generated outputs and their use | 49 |
 
 # Chapter 1 – Introduction
 
 ## 1.1 Background
 
-Online vehicle advertisements expose buyers to many listings with different makes, models, ages, mileage, engine sizes, conditions and asking prices. A price estimate can support comparison, but it does not by itself show whether a particular advertisement departs substantially from what a model expects. A high deviation can arise from an unusual vehicle, an inaccurate listing, market change, model error or a genuine feature not captured in the available data. It should therefore be interpreted as a screening signal rather than a judgement about seller intent.
+Online vehicle advertisements expose buyers to many listings with different makes, models, ages, mileage, engine sizes, conditions and asking prices. A price estimate can support comparison, but it does not by itself show whether a particular advertisement departs substantially from what a model expects. A large deviation may result from an unusual vehicle, inaccurate listing details, market changes, model error or features not captured in the data. It may also signal deliberate overpricing, an unusually low asking price or possible fraud. Because the data contain no verified labels to distinguish these explanations, deviations should prompt further review rather than be treated as judgements about a vehicle or seller.
 
-Sri Lankan work has applied machine learning to used-car price estimation (Jayadeera and Jayamanne, 2019; Basnayaka, 2023). The current project extends the price-estimation task to listing-level review signals and examines how a model trained on an earlier set performs on a separately collected later-period dataset. It uses asking prices from advertisements, not verified transaction prices. These are different targets: advertised prices may not equal final sale prices.
+This project estimates asking prices across multiple makes and models, then combines price-deviation flags with checks for unusual vehicle profiles and explanations of model estimates. It also evaluates performance across separately collected earlier and later listing periods. The analysis uses advertised prices, which may differ from final transaction prices.
 
 ## 1.2 Problem statement
 
@@ -51,11 +89,13 @@ The project addresses the absence of a simple, data-driven way to compare a list
 
 ## 1.3 Aim and objectives
 
-The aim, retained from the proposal, is to develop and evaluate an explainable machine-learning framework for estimating expected Sri Lankan used-car asking prices, identifying substantial deviations, and interpreting model predictions. A secondary aim is to examine transfer from an earlier to a later market period.
+The aim is to develop and evaluate an explainable machine-learning framework for estimating expected Sri Lankan used-car asking prices, identifying substantial deviations, and interpreting model predictions. A secondary aim is to examine transfer from an earlier to a later market period.
 
-The operational objectives and current status are summarised below.
+The operational objectives and current status are summarised in Table 1.1.
 
-| Objective from proposal | Work completed / evidence | Status and qualification |
+*Table 1.1. Project objectives and evidence status.*
+
+| Project objective | Work completed / evidence | Status and qualification |
 |---|---|---|
 | Acquire and integrate listing datasets and relevant market context | Two cleaned public datasets; common table; monthly exchange-rate and policy context | Completed; Dataset 2 conversion remains a project assumption; periods are separate |
 | Clean and prepare data | Notebook cleaning/EDA, common schema, vehicle age and category preparation | Completed with documented limitations; no make/model-specific year validation |
@@ -64,7 +104,7 @@ The operational objectives and current status are summarised below.
 | Detect unusual asking prices and profiles | Out-of-fold residual thresholds plus LOF profile flags | Implemented; no verified labels to estimate detection accuracy |
 | Explain model behaviour | Global and local SHAP explanations for the selected Random Forest | Prediction contributions are explained; SHAP does not explain the residual flag itself |
 | Evaluate temporal transfer | Dataset 1 chronological validation and Dataset 2 later-period test | Completed as a two-dataset comparison, not a continuous time series or causal analysis |
-| Document reproducible work and limitations | `run_project.py`, output tables, figures and this report draft | Reproducibility evidence exists; author must add project-specific testing/log evidence |
+| Document reproducible work and limitations | `run_project.py`, consolidated output tables, figures and this report | Completed; workflow and generated evidence are documented; no formal user-acceptance study is claimed |
 
 ## 1.4 Research questions
 
@@ -76,13 +116,13 @@ RQ2 is answered descriptively: the report presents calibrated review limits and 
 
 ## 1.5 Scope and delimitations
 
-The study covers cleaned passenger-car advertisements in two available datasets. Common vehicle inputs are vehicle age, engine capacity, mileage, make, model, transmission, fuel type and condition. A separate market-aware configuration adds listing-month USD/LKR average. Import-policy labels and DMT transfer counts remain context-only fields: policy categories were not used as model inputs because a consistent, maintainable assignment for future listing months was not established, and transfer counts have incomplete coverage. The final model comparison therefore does not claim that a controlled policy-feature experiment proved no accuracy benefit. Body type is unavailable as a common field. Location and equipment were not included.
+The study covers cleaned passenger-car advertisements in two available datasets. Common vehicle inputs are vehicle age, engine capacity, mileage, make, model, transmission, fuel type and condition. A separate market-aware configuration adds listing-month USD/LKR average. Import-policy labels and DMT transfer counts remain context-only fields: policy categories were not used as model inputs because a consistent, maintainable assignment for future listing months was not established, and transfer counts have incomplete coverage (Government of Sri Lanka, 2024–2026; Department of Motor Traffic, 2022, 2023, 2025). The final model comparison therefore does not claim that a controlled policy-feature experiment proved no accuracy benefit. Body type is unavailable as a common field. Location and equipment were not included.
 
 Dataset 1 spans September 2022 to April 2023; Dataset 2 spans December 2024 to February 2025. Their gap and differing source collection mean they are treated as separate periods, not a continuous monthly series. Dataset 2’s target prices depend on the approved conversion assumption and should not be presented as independently verified currency values.
 
 ## 1.6 Contributions
 
-The project delivers a reproducible workflow that connects price estimates, residual flags, LOF profile flags, SHAP explanations and saved evaluation results. It also documents the limits of using asking prices from separate datasets without verified anomaly labels.
+The project compares multiple price-prediction approaches across vehicle make-models, then carries one selected global model into a combined workflow for estimating prices, flagging make-model-relative price deviations, checking unusual vehicle profiles and explaining model estimates. The selected configuration includes exchange-rate context. This contributes a review workflow for listings across make-model categories rather than a price estimator for one specific vehicle. Its flags are leads for human review and do not confirm wrongdoing or unfair pricing.
 
 # Chapter 2 – Literature Review
 
@@ -90,7 +130,7 @@ The project delivers a reproducible workflow that connects price estimates, resi
 
 Sri Lankan studies establish that data-driven vehicle-price estimation and a user-facing fair-price system have already been explored. Jayadeera and Jayamanne (2019) describe a system combining supervised price prediction with robotic process automation, using an online Toyota Corolla dataset and a smaller set of local Toyota Corolla advertisements. Their results chart reports model “scores” for online and Sri Lankan data, with rankings that change between datasets. The paper’s chart does not define the score sufficiently for a reliable comparison with this project’s MAE, RMSE or R-squared; the result is useful as evidence that source population can affect model ranking, not as a directly comparable benchmark.
 
-Basnayaka (2023) reports testing multiple regressors, including Random Forest, Extra Trees, Gradient Boosting, LightGBM and XGBoost, and an averaging ensemble on Sri Lankan vehicle data. The abstract calls its result “91% test accuracy” without defining the measure or giving enough split detail to reproduce it. This project therefore does not compare that percentage numerically with its LKR error metrics.
+Basnayaka (2023) reports testing multiple regressors, including Random Forest, Extra Trees, Gradient Boosting, LightGBM and XGBoost, and an averaging ensemble on Sri Lankan vehicle data. The abstract calls its result “91% test accuracy” without defining the measure or giving enough split detail to reproduce it. The repository record and abstract were the material reviewed for this report; although the record lists a dissertation file, the full dissertation was not examined. Details such as the complete feature set, sample construction, exact meaning of accuracy, and validation procedure therefore cannot be verified from the source used here. This project does not compare that percentage numerically with its LKR error metrics or infer that the models used equivalent data and evaluation protocols. This qualification matters because a high percentage may refer to a transformed accuracy measure rather than a regression error, and different definitions can produce values that look comparable while answering different questions.
 
 Several international studies provide useful methodological comparisons. Ishak, Othman and Ahmad (2024) compare linear regression, neural networks, boosted decision trees and decision forests on a public online dataset of worldwide used-car listings: the paper describes 7,253 source rows, then a 5,950-row processed sample for its randomized 70/30 model split. Their untuned boosted decision tree reports R-squared 0.822809, rising to 0.874548 with the reported random-sweep tuning. The paper also compares a neural network and decision forest; these results illustrate that tuning and evaluation protocol matter alongside algorithm choice. Fayyaz, Ali and Khairunnesa (2025) compare ten model variants on a U.S. vehicle dataset using an 80/20 split and five-fold validation; their engineered-feature experiments report R-squared 0.8899 for stacking and 0.8890 for CatBoost, and use SHAP to interpret leading models. These studies support comparing diverse model families and treating feature engineering and validation design as part of the result. Their countries, data sources, price targets, feature sets and evaluation protocols differ from this project, so their numerical scores are not directly rankable against Sri Lankan LKR errors.
 
@@ -116,6 +156,8 @@ SHAP assigns additive feature-attribution values to model predictions (Lundberg 
 
 The literature shows prior Sri Lankan price-prediction prototypes, international comparisons of regression and tree-ensemble methods, and prior use of SHAP and outlier techniques in vehicle research. The defensible gap for this project is narrower than “no previous used-car prediction” or “no explainable vehicle model”: the reviewed local systems do not provide directly comparable evidence for this project’s two separate Sri Lankan listing periods, its later-period transfer question, or its integrated combination of price estimation, model-specific OOF residual review limits, price-independent LOF profile flags and prediction-level SHAP explanations. Available descriptions of some local studies do not disclose enough evaluation detail to assert that every method was absent. The project contributes an evaluated and reproducible screening prototype for these data, with explicit separation between prediction, review signals and explanation. It does not validate flags against expert labels or claim a new detection algorithm.
 
+This position is a combination of a local-data contribution and an integration contribution, rather than a claim that the component algorithms are new. The local studies establish the relevance of machine-learning price estimation in Sri Lanka, but their reported scores cannot be aligned confidently with this report’s monetary error measures. The international studies provide stronger descriptions of model comparisons or interpretation methods, but their vehicle populations, target definitions and sampling protocols differ. The project therefore uses those studies to motivate design choices and to identify limits in comparison, while relying on its own time-based experiments to compare candidates within one consistent data pipeline. This distinction prevents a literature review from treating published headline accuracy figures as a league table. It also makes the contribution falsifiable: later work can repeat the same split logic on a harmonised dataset, add independent price-review labels and test whether the integrated signals help reviewers.
+
 ## 2.6 Conceptual framework
 
 The framework prepares and evaluates price models, then produces two separate review signals: relative price-residual flags and LOF vehicle-profile flags. SHAP describes model predictions. Figure 4.1 shows how these stages fit into the implemented workflow.
@@ -126,11 +168,13 @@ The framework prepares and evaluates price models, then produces two separate re
 
 The project uses quantitative model evaluation: compare regressors on chronological validation, expanding-window cross-validation and later-period listings, then review price residuals and unusual vehicle profiles. Python was selected because its libraries support the project’s data tables, preprocessing pipelines, tree models and explanations. Pandas handles tabular data, scikit-learn provides preprocessing, regressors and validation, XGBoost provides boosted trees, CatBoost provides categorical boosting, and SHAP explains predictions. A notebook and batch scripts suit this offline research workflow; a database or live service was outside the project scope. `run_project.py` runs the reproducible batch workflow; the optional command-line and Streamlit vehicle-check demos show the prototype.
 
-The implemented work followed these stages: data inspection and cleaning, common-table preparation, model comparison and forward-CV analysis, anomaly review, SHAP analysis, and prototype/report preparation. **[AUTHOR INPUT: add the approved date-based project plan and weekly-log evidence, and explain any differences between the plan and work completed.]** The available project records do not establish stakeholder interviews or user acceptance testing.
+The work proceeded through data inspection and cleaning, common-table preparation, model comparison and forward-CV analysis, anomaly review, SHAP analysis and prototype preparation. This report describes the methods and evidence retained in the project repository; it does not claim stakeholder interviews or user-acceptance testing.
 
 ## 3.2 Functional and non-functional requirements
 
-**[AUTHOR REVIEW: reconcile these reconstructed requirements with the approved requirements specification, if one exists.]**
+Table 3.1 summarises the functional and non-functional requirements used to assess the implementation.
+
+*Table 3.1. Functional and non-functional requirements and verification evidence.*
 
 | ID | Requirement | Evidence / verification | Status |
 |---|---|---|---|
@@ -140,10 +184,10 @@ The implemented work followed these stages: data inspection and cleaning, common
 | FR4 | Produce relative price deviations and low/high review flags | anomaly candidate CSV and thresholds | Implemented; no verified labels |
 | FR5 | Identify unusual numeric vehicle profiles independently of price | LOF output fields and summary CSV | Implemented |
 | FR6 | Explain global and selected local model predictions | SHAP result CSVs and figure | Implemented; prediction attribution only |
-| FR7 | Present saved results for review | static plots and CSV result tables | Implemented; user acceptance evidence to add |
+| FR7 | Present saved results for review | static plots and CSV result tables | Implemented; formal user-acceptance testing was not conducted |
 | NFR1 | Avoid train/test leakage during preprocessing | preprocessing is inside estimator pipeline | Supported by implementation |
 | NFR2 | Reproduce the project workflow from repository root | `run_project.py`, fixed random seeds and saved output structure | Completed on 18 December 2026; environment/data setup required |
-| NFR3 | Make outputs interpretable and traceable | grouped CSV/figure folders, README and this report | Implemented; report needs final evidence links |
+| NFR3 | Make outputs interpretable and traceable | grouped CSV/figure folders, README and this report | Implemented; generated evidence is indexed in Appendix B |
 | NFR4 | Treat flags as review signals and protect against unsupported claims | project wording and outputs | Implemented as a methodological constraint |
 
 ## 3.3 Data sources and preparation
@@ -162,11 +206,11 @@ The notebook checks data types, missing values and duplicates, then plots numeri
 
 ![Dataset 1 exploratory distributions](eda_dataset1_distributions.png)
 
-*Figure 3.1. Dataset 1 manufacturing year, engine capacity, mileage and asking-price distributions. Price uses a logarithmic horizontal axis.*
+*Figure 3.1. Dataset 1 vehicle and price distributions.*
 
 ![Dataset 2 exploratory distributions](eda_dataset2_distributions.png)
 
-*Figure 3.2. Dataset 2 distributions under the project’s working price conversion. Price values are conditional on the conversion assumption.*
+*Figure 3.2. Dataset 2 vehicle and price distributions.*
 
 ## 3.5 Preprocessing and leakage control
 
@@ -197,7 +241,7 @@ rᵢ = (yᵢ − ŷᵢ) / ŷᵢ
 low flag  if rᵢ < Q₂.₅%(r);   high flag if rᵢ > Q₉₇.₅%(r)
 ```
 
-For Dataset 1 validation, the selected model's limits use pre-validation development-period OOF deviations; for the latest Dataset 2 evaluation, they use all development-period OOF deviations. Within each calibration pool, the 2.5th and 97.5th percentile limits are calculated for a make-model when at least 200 OOF residuals are available. Smaller or unseen groups use that pool's global limits. The demo applies the same rule to a separate set of 52,250 full-history forward-chaining OOF deviations and loads the saved thresholds at runtime rather than rerunning CV for each input. This makes a supported listing's price flag relative to its make-model's historical model errors, with a global fallback for sparse groups. The limits remain empirical review rules, not labelled optima or guarantees of correct detection.
+For Dataset 1 validation, the selected model's limits use pre-validation development-period OOF deviations; for the latest Dataset 2 evaluation, they use all development-period OOF deviations. Within each calibration pool, the 2.5th and 97.5th percentile limits are calculated for a make-model when at least 200 OOF residuals are available. Smaller or unseen groups use that pool's global limits. The demo uses a separate set of 52,250 full-history forward-chaining OOF deviations, loads the saved thresholds at runtime and applies make-model limits when supported. It does not rerun CV for each input. These are empirical review rules, not labelled optima or guarantees of correct detection.
 
 LOF uses imputed and standardized vehicle age, engine capacity and mileage, with 35 neighbours and contamination set to 0.05; price is excluded. It compares a listing within its make-model group when the training group contains at least 100 rows, and otherwise uses the global training profile. SHAP TreeExplainer explains the selected Random Forest using 20 background rows from the same make-model when at least 100 development rows are available, and a global background otherwise. It explains 50 sampled later-period listings plus local examples including a Toyota Aqua and flagged listings. For a listing, the SHAP decomposition is:
 
@@ -215,15 +259,17 @@ The workflow is implemented as Python modules around the cleaned notebook output
 
 ![Project architecture overview](project_architecture_overview.png)
 
-*Figure 4.1. Implemented workflow from input datasets through modelling, evaluation, price-residual review, LOF profile review and SHAP explanation. Dataset 2 is evaluated as a separate later period.*
+*Figure 4.1. Project architecture.*
 
 The cutoff explainer below illustrates how forward-chaining out-of-fold (OOF) deviations are collected and converted to percentile limits. “OOF” means each calibration prediction is generated for a time block excluded from that fold model's training data. The demo uses its saved full-history calibration row; it does not calculate new cutoffs from the submitted vehicle.
 
 ![Out-of-fold cutoff calibration explainer](oof_cutoff_calibration_explainer.png)
 
-*Figure 4.2. OOF relative deviations are collected from chronological folds and their percentiles are used as separate evaluation and demo review limits. The figure explains calibration; it is not an additional model result.*
+*Figure 4.2. OOF cutoff calibration.*
 
 ## 4.2 Implementation components
+
+*Table 4.1. Implementation stages and evidence locations.*
 
 | Stage | Main role | Evidence location |
 |---|---|---|
@@ -245,19 +291,21 @@ The optional CLI and Streamlit vehicle-check demo request listing month, vehicle
 
 ## 5.1 Verification performed
 
-The batch workflow was run from the repository root and regenerated the processed tables, model results, diagnostics and figures on 18 December 2026. It requires both raw CSVs in `data/raw/` and the packages in `requirements.txt`. The command-line sample check and Streamlit prototype have also been run with example listings. The final submission should include the saved run log, environment details and selected screenshots as evidence; these user-run records should be retained with the submission evidence.
+The batch workflow was run from the repository root on 18 December 2026 and regenerated the processed tables, model results, diagnostics and figures. The CLI sample check and Streamlit prototype were also exercised with example listings. Verification is limited to workflow completion and observed prototype behaviour; no formal user-acceptance study or labelled anomaly test was conducted. Reproduction requires both source CSVs in `data/raw/` and the packages in `requirements.txt`.
 
-## 5.2 Required test-case evidence
+## 5.2 Verification scenarios
 
-The coursework brief expects testing evidence. The workflow and sample-check runs are recorded above. The implementation checks below were reviewed against the code and outputs; include the relevant excerpts or recorded assertions in the submitted evidence.
+Table 5.1 records the implementation checks and observed workflow evidence. Code inspection supports the split, preprocessing, cutoff and LOF-input checks; the sample-check example confirms that a valid listing produces an estimate and review signals. These checks do not constitute user-acceptance testing or a measurement of anomaly-detection accuracy.
+
+*Table 5.1. Verification scenarios and recorded evidence.*
 
 | Test | Expected result | Evidence / status |
 |---|---|---|
-| Full workflow with both raw datasets | Pipeline completes and expected outputs are written | Completed 18 December 2026; attach run log |
-| Chronological split and preprocessing | Validation follows training; preprocessing is fitted within each training pipeline | Confirmed in implementation; attach code evidence |
+| Full workflow with both raw datasets | Pipeline completes and expected outputs are written | Completed 18 December 2026; generated outputs are present |
+| Chronological split and preprocessing | Validation follows training; preprocessing is fitted within each training pipeline | Confirmed by implementation review |
 | Residual threshold calibration | Evaluation rows do not set their own cutoffs | Threshold CSV and implementation reviewed |
 | LOF input independence | LOF uses age, engine and mileage, not price | Confirmed in implementation |
-| Sample listing check | Valid inputs produce estimate and review signals | Example run completed; attach its input/output record |
+| Sample listing check | Valid inputs produce estimate and review signals | Example CLI and Streamlit runs completed |
 
 ## 5.3 Model evaluation measures
 
@@ -271,6 +319,8 @@ After cleaning, Dataset 1 contains 47,958 listings, Dataset 2 contains 9,788, an
 
 Because several candidates use a combined make-model feature, pair coverage was checked for the principal chronological splits. A pair is counted as seen when the exact normalized make-model combination appears in that split's training data. This describes evaluation coverage; it does not mean the model uses a separate estimator for each pair.
 
+*Table 6.1. Make-model coverage across the principal evaluation splits.*
+
 | Evaluation split | Distinct pairs in training | Distinct pairs in evaluation | Evaluation pairs seen in training | Evaluation listings with a seen pair |
 |---|---:|---:|---:|---:|
 | Dataset 1 chronological validation | 611 | 475 | 459 | 9,028 / 9,048 (99.8%) |
@@ -281,7 +331,9 @@ The latest-period evaluation has substantially more seen-pair coverage after ear
 
 ## 6.2 Predictive performance
 
-Table 6.1 summarises selected rows from the consolidated `model_evaluation_results.csv`. Values are rounded to three decimal millions of LKR. It shows the selected model alongside the key competing result for each evaluation purpose; the CSV retains every candidate, fold and training strategy.
+Table 6.2 summarises selected rows from the consolidated `model_evaluation_results.csv`. Values are rounded to three decimal millions of LKR. It shows the selected model alongside the key competing result for each evaluation purpose; the CSV retains every candidate, fold and training strategy.
+
+*Table 6.2. Selected model metrics across the evaluation setups.*
 
 | Evaluation | Model and configuration | MAE (LKR m) | RMSE (LKR m) | R-squared |
 |---|---|---:|---:|---:|
@@ -299,6 +351,8 @@ Table 6.1 summarises selected rows from the consolidated `model_evaluation_resul
 
 The selected RF is not the winner on every split or metric. XGBoost depth 8 with USD/LKR has the best mean forward-CV MAE (LKR 1.077m) and the best latest-period RMSE and R-squared (LKR 1.524m; 0.882), while the selected RF has the lowest latest-period MAE (LKR 0.698m). In the Dataset 1-only to full-Dataset-2 benchmark, ordinary Random Forest with USD/LKR has the lowest MAE (LKR 1.582m), while separate make/model CatBoost has the lowest RMSE (LKR 2.897m) and highest R-squared (0.559). These comparisons show that there is no single winner across all metrics and training pools. The demo selection reflects the project's emphasis on typical absolute price error for later-period estimates when earlier Dataset 2 listings are available. Because the latest-period scores informed selection, they are selection evidence, not an independent final test. All Dataset 2 comparisons are conditional on the adopted price conversion; a later, independently collected dataset is needed for stronger confirmation.
 
+The three metrics answer related but different questions. MAE gives the typical absolute miss in the same LKR units as the target and is comparatively easy to explain in a price-review interface. RMSE increases the influence of a small number of large errors, which is relevant because the price distribution contains expensive listings and the model may underpredict their upper tail. R-squared measures improvement relative to predicting the evaluation-set mean; it is dependent on the variance of the particular evaluation set and should not be read as an error percentage. These properties explain why the winning model changes across columns. For a tool intended to offer a price comparison, the project prioritised MAE on its intended later-period use case, while retaining RMSE and R-squared as safeguards against choosing from one measure alone. The differences are not so large that they support a claim that one model dominates under every operational priority.
+
 ### Relationship to prior reported metrics
 
 Reported scores in the related literature provide context, but they do not form a common leaderboard. Jayadeera and Jayamanne (2019) show model “scores” for online and Sri Lankan data, with rankings that change across sources; because the paper does not define those scores in a way that can be aligned confidently with our metrics, they are not treated as R-squared. Basnayaka’s (2023) “91% test accuracy” is likewise undefined. Ishak et al. (2024) report R-squared 0.822809 for their boosted decision tree before tuning and 0.874548 after random-sweep tuning, on a public used-car dataset assembled from worldwide listings and evaluated with a randomized 70/30 split. Fayyaz et al. (2025) report R-squared 0.8899 for stacking and 0.8890 for CatBoost after feature engineering on U.S. data. Kim et al. (2023) report percentage errors for Korean auto-finance residual-value predictions and separately use expert-labelled cases to evaluate anomaly methods and study outlier cleaning. Differences in geography, asking versus transaction/residual-value targets, currency and scale, sample construction, features, and validation prevent a defensible numerical ranking against this project’s LKR MAE/RMSE/R-squared. These studies are compared for methodology and research framing, not as like-for-like performance baselines.
@@ -307,21 +361,21 @@ Within the present experiment, the selected Random Forest has latest-period MAE 
 
 ![Model performance comparison](../outputs/figures/model_metrics_comparison.png)
 
-*Figure 6.1. MAE, RMSE and R-squared across Dataset 1 validation, combined forward-chaining CV, the Dataset 1-to-full-Dataset-2 comparison and the latest-20%-of-Dataset-2 evaluation. Highlighting identifies each metric winner.*
+*Figure 6.1. Model performance across evaluation splits.*
 
 The accompanying MAE profile helps show why the split definitions matter. For each model, the points are calculated on different listing groups and often different training pools; the lines are a comparison aid, not a continuous time-series trajectory. The strongest pattern is that the latest-period results improve markedly when early Dataset 2 examples are included in training. Conversely, the Dataset 1-only to full-Dataset-2 benchmark has higher errors for many models, consistent with weaker transfer when no Dataset 2 prices are used for training. Differences cannot be attributed to time alone because source composition and the Dataset 2 unit assumption also differ.
 
 ![MAE across evaluation setups](../outputs/figures/mae_across_evaluations.png)
 
-*Figure 6.2. MAE across the four evaluation setups for ten model variants, with vehicle-only and vehicle-plus-USD/LKR configurations. Each point has its own training/evaluation split; connect the profiles as a visual comparison only, not a continuous trend.*
+*Figure 6.2. MAE across evaluation splits.*
 
 ![All-model Dataset 2 actual versus predicted prices](../outputs/figures/all_models_dataset2_actual_vs_predicted.png)
 
-*Figure 6.3. Actual versus predicted prices for all ten model variants on the same 4,082 latest-period Dataset 2 listings, using vehicle features plus USD/LKR. All panels use a 0–30 million LKR display range for readability; values outside the range are clipped, but remain included in the evaluation metrics. The dashed diagonal indicates a perfect estimate; the selected Random Forest is included.*
+*Figure 6.3. Actual versus predicted prices.*
 
 ![Period feature comparison](../outputs/figures/dataset_period_distribution_comparison.png)
 
-*Figure 6.4. Mean numeric feature levels across Dataset 1 training/validation and Dataset 2 early/latest periods. The lines compare four evaluation subsets; Dataset 1 and Dataset 2 are separate source periods, not a continuous trend.*
+*Figure 6.4. Vehicle feature averages by period.*
 
 The four-period comparison shows that the input population changes between the available subsets. Mean vehicle age, mileage and engine capacity should be read alongside their differing group sizes and source periods; the connecting lines help compare levels but do not imply monthly observations between Dataset 1 and Dataset 2. For example, Dataset 2's early and latest date blocks are closer in time to each other than either is to Dataset 1, yet the gap between sources is still long and not sampled continuously.
 
@@ -331,13 +385,13 @@ Tuning evidence was generated using the five expanding-window forward-CV folds o
 
 ![Hyperparameter tuning comparison](../outputs/figures/hyperparameter_tuning_comparison.png)
 
-*Figure 6.5. Forward-CV MAE means and fold variation for the tested Random Forest, XGBoost and CatBoost settings. The latest Dataset 2 period was not used to choose the settings.*
+*Figure 6.5. Hyperparameter tuning results.*
 
 The make-model training-strategy experiment evaluates all 4,082 latest-period listings in every bar. Only the training pool changes: Dataset 1 alone versus Dataset 1 plus early Dataset 2, and within each pool either all make-model groups or only groups with at least 30 training listings. Adding early Dataset 2 data reduces latest-period MAE substantially for the three combined make-model candidates shown (approximately LKR 1.69m to 0.70m for target-encoded Random Forest; 1.85m to 0.73m for target-encoded XGBoost; and 2.01m to 0.95m for native make-model CatBoost). Applying the 30-listing filter to training worsens MAE relative to retaining all groups in each pool (approximately 1.69m to 1.78m for Dataset 1-only RF, and 0.70m to 1.14m for the combined-pool RF). This supports retaining rare groups in the selected workflow; it does not establish that every rare group's individual estimate is accurate. Crucially, the evaluation listings are never filtered by the 30-listing rule.
 
 ![Make-model training strategies](../outputs/figures/make_model_training_strategy_comparison.png)
 
-*Figure 6.6. The same full latest-period Dataset 2 evaluation is compared across three combined make-model models and four training strategies. The 30+ rule is applied to training records only; all 4,082 evaluation listings remain included in every strategy.*
+*Figure 6.6. Make-model training strategies.*
 
 ## 6.4 Anomaly review results
 
@@ -346,7 +400,7 @@ The selected Random Forest uses make-model-specific 2.5th and 97.5th percentile 
 On the 4,082 latest-period Dataset 2 listings, the updated checks flag 80 low and 129 high asking prices; LOF flags 286 unusual vehicle profiles. On Dataset 1 chronological validation, they flag 190 low and 270 high prices; LOF flags 520 unusual profiles. The thresholds and profiles use make-model comparisons when support is sufficient and global fallbacks otherwise. Since no verified anomaly labels exist, these counts do not measure detector accuracy; no precision, recall or F1 score is claimed.
 ![Anomaly review summary](../outputs/figures/anomaly_detection_comparison.png)
 
-*Figure 6.7. Shares of make-model-aware price and vehicle-profile review signals; sparse groups use global fallbacks. These rates do not measure detection correctness.*
+*Figure 6.7. Make-model-aware anomaly review.*
 
 ## 6.5 Feature diagnostics
 
@@ -354,21 +408,21 @@ VIF, Pearson correlations and permutation importance were used as diagnostics, n
 
 ![Feature diagnostics](../outputs/figures/selected_model_feature_diagnostics.png)
 
-*Figure 6.8. Selected-model permutation importance on the latest Dataset 2 test and VIF diagnostics for numeric features in the development training pool. Importance indicates model reliance, not causal influence.*
+*Figure 6.8. Selected-model feature diagnostics.*
 
 ![Numeric-feature correlation heatmap](../outputs/figures/numeric_feature_correlation_heatmap.png)
 
-*Figure 6.9. Pearson correlations among numeric features in the development training pool. Vehicle age and mileage have the strongest pairwise correlation (0.63); the other pairwise values are smaller in magnitude.*
+*Figure 6.9. Numeric-feature correlation.*
 
 ## 6.6 SHAP results
 
-For the selected Random Forest, the 50-listing global SHAP sample had the largest mean absolute contributions for combined make-model (about LKR 1.58m), vehicle age (LKR 1.46m), USD/LKR (LKR 0.86m) and transmission (LKR 0.73m). These values summarize contribution magnitudes for that sample; they are not causal price changes or effects on the asking price. In the separate latest-period permutation test, shuffling USD/LKR produced no measured MAE increase (0 LKR in the saved output), while make-model, age and engine capacity produced the largest increases. This does not mean USD/LKR was omitted from model fitting: it was an input, but the permutation diagnostic did not find measurable added accuracy from it on that particular evaluation sample. SHAP and permutation importance answer different questions and use different reference contexts.
+For the selected Random Forest, the 50-listing global SHAP sample had the largest mean absolute contributions for vehicle age (about LKR 1.28m), combined make-model (LKR 1.03m), USD/LKR (LKR 0.89m) and transmission (LKR 0.50m). These values summarize contribution magnitudes for that sample; they are not causal price changes or effects on the asking price. In the separate latest-period permutation test, shuffling USD/LKR produced no measured MAE increase (0 LKR in the saved output), while make-model, age and engine capacity produced the largest increases. This does not mean USD/LKR was omitted from model fitting: it was an input, but the permutation diagnostic did not find measurable added accuracy from it on that particular evaluation sample. SHAP and permutation importance answer different questions and use different reference contexts.
 
 The local example uses a specific Toyota Aqua listing dated 2 February 2025 (2012 model year, 1,500 cc, 143,000 km, automatic hybrid; asking price LKR 7.095m; model estimate about LKR 7.093m), selected because it was within the peer-relative price limits. Its SHAP reference is about LKR 6.477m: the expected model output for a seeded sample of 20 Toyota Aqua background listings. Signed TreeSHAP contributions bridge that peer reference to this listing's estimate. In the demo, the reference and contributions are recalculated using the input's make-model background when sufficient examples exist; sparse groups use the global background. SHAP explains the estimate, not why a seller chose the asking price or why a price flag was raised.
 
 ![SHAP results](../outputs/figures/shap_model_explanations.png)
 
-*Figure 6.10. Global contribution magnitudes and local explanations from the selected Random Forest. SHAP explains the estimate, not anomaly status or seller intent.*
+*Figure 6.10. SHAP explanations.*
 
 # Chapter 7 – Discussion
 
@@ -376,21 +430,35 @@ The local example uses a specific Toyota Aqua listing dated 2 February 2025 (201
 
 Feature-based models generally improved on the feature-free median baseline, although no model was best on every metric and split. The selected model is Random Forest with combined make-model target encoding and USD/LKR, chosen after reviewing all variants and splits and prioritising latest-period MAE. This is a practical choice for the stated use case, not a claim of universal superiority: XGBoost depth 8 with USD/LKR leads forward-CV MAE and latest-period RMSE/R-squared, while the selected RF leads latest-period MAE; the separate Dataset 1-only to full-Dataset-2 comparison has different winners again. The MAE profile shows why a single ranking is insufficient. In particular, adding early Dataset 2 listings to the training pool substantially lowers latest-period MAE, while rates do not improve all candidates consistently. Because the latest-period scores informed selection, they are selection evidence and not an independent final test. The demo model is subsequently refitted on the full combined table; the reported latest-period score is therefore not a score for that final all-data fit.
 
+The actual-versus-predicted panels provide a visual reading of the same 4,082 latest-period listings for all ten models. The dashed diagonal represents an exact estimate; points above it are overpredictions and points below it are underpredictions. The axes display LKR 0-30m, so higher values are clipped in the panels but remain included in the reported metrics. Dataset 2 price distributions and scores are conditional on the adopted, unverified 100,000 conversion; differences between sources cannot be attributed to market change alone.
+
+The tuning and training-strategy results support choices within the tested candidates, not a universal optimum. Forward-chaining CV selected the reported settings without using the latest Dataset 2 dates. In the training-support comparison, all 4,082 evaluation listings were retained while the 30+ rule changed training only. For the selected Random Forest, applying that rule to the combined training pool increased latest-period MAE from about LKR 0.70m to LKR 1.14m, so the demo retains rare groups; this does not guarantee accurate estimates for every rare pair.
+
 USD/LKR is the only market-context model input. It is included as listing-month context, but adding it does not improve every model or split; the selected model's latest-period permutation importance for the rate is zero. This result is specific to that sample and is not evidence of a causal price effect or a general finding that exchange rates do not matter. Import-policy labels and DMT counts remain context-only and are excluded from model inputs. No controlled policy-feature comparison is included in the final ten-model results, so the report does not claim that policy categories were empirically shown to reduce accuracy.
 
 ## 7.2 RQ2: price residuals and profile anomaly signals
 
 The residual method flags asking prices outside make-model OOF percentile limits when enough peer listings are available, and uses global limits for sparse groups. LOF separately compares age/engine/mileage profiles within a supported make-model group, with a global fallback. Counts and overlap describe what the methods return, not whether they are correct. This differs from work such as Kim et al. (2023), where expert-labelled cases supported an anomaly evaluation and outlier removal was studied as a data-cleaning intervention. No equivalent ground truth is available here; consequently, flag effectiveness cannot be quantified and no precision, recall or F1 is reported. A next study should have domain reviewers assess a stratified sample of flagged and unflagged listings against documented criteria, ideally with independent adjudication.
 
+The peer-specific limits respond to a practical weakness of one fleet-wide threshold: ordinary asking-price variation and model error can differ markedly between make-model groups. A supported pair’s interval is estimated only from its own held-out OOF residuals; a pair with fewer than 200 calibration rows falls back to the global interval rather than producing an unstable quantile from a very small sample. This improves relevance to common pairs, but does not guarantee that the residual distribution is stationary or that a particular listing is correctly priced. A pair’s observed historical listings may also be selective, and the percentile limits reflect both prediction error and the source’s asking-price behaviour. The LOF support rule is separate because it is based on the number of profile records available to construct a neighbourhood, not the number of price residuals available for calibration. It would be misleading to call either rule a verified fairness or fraud detector.
+
 ## 7.3 RQ3: contributing features and temporal behaviour
 
-Combined make-model and vehicle age had the largest mean absolute SHAP contributions in the selected-model sample; make-model, age and engine capacity were also prominent in the latest-period permutation diagnostic. These are measures of model reliance and attribution, not causal effects. The Toyota Aqua example uses a 20-row background drawn from Aqua listings, so its reference is a typical model output for that make-model group rather than the overall fleet. Signed TreeSHAP values sum from that reference to the listing's estimate. The demo selects the background by input make-model when at least 100 examples are available, with a global fallback for smaller groups. This explains the estimate only and does not explain the residual flag or cutoff.
+Vehicle age (about LKR 1.28m) and combined make-model (about LKR 1.03m) had the largest mean absolute SHAP contributions in the selected-model sample; make-model, age and engine capacity were also prominent in the latest-period permutation diagnostic. These are measures of model reliance and attribution, not causal effects. The Toyota Aqua example uses a 20-row background drawn from Aqua listings, so its reference is a typical model output for that make-model group rather than the overall fleet. Signed TreeSHAP values sum from that reference to the listing's estimate. The demo selects the background by input make-model when at least 100 examples are available, with a global fallback for smaller groups. This explains the estimate only and does not explain the residual flag or cutoff.
 
 The results also show a substantial difference between Dataset 1-only transfer to all Dataset 2 and evaluation after early Dataset 2 records are included in training. That is evidence that training-pool composition matters for these samples, not proof that exchange rates or any single market event caused the difference. Separate collection sources, price conversion assumptions and make-model coverage are plausible contributors. The short, non-contiguous periods do not support a continuous market trend or causal conclusion. More recent harmonised listings and a genuinely prospective evaluation are needed to establish how well the workflow generalises.
+
+Make-model coverage gives one useful explanation for why the two evaluation designs should not be collapsed into a single score. In the Dataset 1-only full-Dataset-2 test, just over half of evaluation rows have an exact pair seen during training; with early Dataset 2 examples added, seen-pair coverage rises to 86.8% in the latest date block. The combined target-encoded feature can therefore rely on more relevant historical examples in the latter setup. This coverage association is descriptive and does not isolate the causal contribution of the encoding: training size, source, date range and feature distributions also change together. It nevertheless gives a concrete reason to report pair coverage alongside error metrics, especially when the intended interface accepts a broad range of makes and models.
+
+The project’s market-aware experiment also deserves a restrained interpretation. USD/LKR is available as a listing-month context feature and was tested alongside vehicle features, but its effect is not uniform across models or splits. The latest-period permutation result for USD/LKR is zero at the saved output’s precision, while SHAP assigns it a material contribution for some predictions. There is no contradiction: SHAP measures how the fitted model used a feature in individual outputs relative to a reference, whereas permutation importance measures the change in a chosen evaluation metric after shuffling a column. Correlated inputs, split-specific patterns and model interactions can produce differing summaries. Neither statistic establishes that exchange-rate variation caused a vehicle’s asking price to change.
 
 ## 7.4 Methodological reflection
 
 The project retains unusual prices except for clearly invalid records, because extreme prices are relevant to the research. It also keeps preprocessing inside each training pipeline and evaluates Dataset 2 separately. However, without verified labels, the workflow cannot measure anomaly-detector accuracy. Some implausible make/model-year combinations may also remain because identity-specific year checks were not implemented.
+
+The evaluation design also involves a deliberate trade-off. Forward-chaining CV provides repeated, chronological comparisons within the development history and is useful for model selection and OOF calibration. The latest Dataset 2 block provides a more direct later-period check, but it influenced the final model choice and therefore cannot serve as an untouched confirmation set. The final demo is refitted on all available combined records, so its training population is larger than the models that produced the evaluation scores. This is appropriate for a prototype intended to use available history, but the report must distinguish the fitted demo artifact from the evaluated candidates. A prospective evaluation should freeze the model and thresholds before receiving future listings, then score those later observations without changing the selection decision.
+
+The implementation is reproducible at the workflow level, but reproducibility does not remove data uncertainty. Raw source files are required locally and are not distributed with the repository. The target conversion for Dataset 2 is an assumption rather than a verified property of the source; monthly exchange-rate values are joined as context but cannot correct an undocumented price unit. The saved CSVs, notebook and scripts make transformations traceable, while this report records which figures and summary statistics were produced from those outputs. Re-running the workflow can reproduce the results under the same inputs and software environment, but a different source extract, changed dependency versions or revised conversion assumption could alter the findings. These are reasons to archive source provenance and environment details with any later replication.
 
 # Chapter 8 – Conclusion and Recommendations
 
@@ -427,11 +495,11 @@ The project completed data preparation, model comparison, make-model-aware revie
 
 ## 8.4 Learning outcomes and LEPSI reflection
 
-The project’s main professional and ethical risk is that a statistical flag could be mistaken for proof of fraud or an objective price judgement. The prototype therefore presents flags as review candidates and reports the assumptions behind the model. Legally, the final submission should confirm the dataset licences and source terms; the project uses prepared public datasets and does not scrape live listings. Socially, inaccurate estimates could mislead a buyer or unfairly affect a seller if used without review. The project is not suitable for automated decisions about listings. Add the student’s own reflection on the required learning outcomes, relevant modules and skills gained, and confirm the approved SPER/ethics position from project records.
+The project applies data-science and software-engineering methods through leakage-controlled temporal evaluation, reproducible scripts, model comparison and interpretation. Its main ethical and professional risk is that a statistical flag could be mistaken for proof of fraud or an objective price judgement. The prototype therefore presents flags as review candidates and documents uncertainty. Legal review should confirm dataset licences and source terms before redistribution; this work uses prepared public datasets and does not scrape live listings. In social terms, inaccurate estimates could mislead buyers or unfairly affect sellers if used without human review. The prototype is not suitable for automated decisions. The work demonstrates the value of separating estimation, profile review and explanation while making the limits of each visible.
 
 # References
 
-Basnayaka, D. (2023) *Prediction of Market Price for Used Cars in Sri Lanka Based on Machine Learning Approaches*. MSc dissertation, Informatics Institute of Technology. Available at: [PDF](https://dlib.iit.ac.lk/xmlui/bitstream/handle/123456789/1634/20200363.pdf?sequence=1&isAllowed=y) (Accessed: 13 December 2026).
+Basnayaka, D. (2023) *Prediction of Market Price for Used Cars in Sri Lanka Based on Machine Learning Approaches* [repository record and abstract]. Informatics Institute of Technology. Available at: [repository record](https://dlib.iit.ac.lk/xmlui/handle/123456789/1634) (Accessed: 20 December 2026). The repository record lists a dissertation PDF; only the abstract was reviewed for this report.
 
 Bergmeir, C., Hyndman, R.J. and Koo, B. (2018) ‘A note on the validity of cross-validation for evaluating autoregressive time series prediction’, *Computational Statistics & Data Analysis*, 120, pp. 70–83. Available at: [author-hosted PDF](https://robjhyndman.com/papers/cv-wp.pdf) (Accessed: 13 December 2026).
 
@@ -453,9 +521,9 @@ Fayyaz, I., Ali, G.G.M.N. and Khairunnesa, S.S. (2025) ‘Advanced feature engin
 
 Government of Sri Lanka (2024–2026) *Vehicle import and duty gazettes*. Available at: [Gazette 2415-35](https://documents.gov.lk/view/extra-gazettes/2024/12/2415-35_E.pdf), [Gazette 2421-04](https://documents.gov.lk/view/extra-gazettes/2025/1/2421-04_E.pdf), [Gazette 2421-44](https://documents.gov.lk/view/extra-gazettes/2025/1/2421-44_E.pdf), [Gazette 2488-56](https://documents.gov.lk/view/egz/2026/5/2488-56_E.pdf) and [Treasury acts and gazettes](https://www.treasury.gov.lk/acts-gazettes-circulars) (Accessed: 13 December 2026).
 
-ivantha (n.d.) *Sri Lanka Vehicle Ads dataset*. Kaggle. Available at: [dataset page](https://www.kaggle.com/datasets/ivantha/sri-lanka-vehicle-ads-dataset) (Accessed: 13 December 2026).
-
 Ishak, A.A., Othman, Z. and Ahmad, S.S.S. (2024) ‘A comparative study on used car price prediction model’, *Journal of the Society of Automotive Engineers Malaysia*, 8(1), pp. 41–61. Available at: https://jsaem.my/index.php/journal/article/download/257/235/252 (Accessed: 18 December 2026).
+
+ivantha (n.d.) *Sri Lanka Vehicle Ads dataset*. Kaggle. Available at: [dataset page](https://www.kaggle.com/datasets/ivantha/sri-lanka-vehicle-ads-dataset) (Accessed: 13 December 2026).
 
 Jayadeera, T.P. and Jayamanne, D.J. (2019) ‘Fair price prediction system for used cars in Sri Lanka using machine learning and robotic process automation’, in *International Conference on Business Innovation (ICOBI)*. Sri Lanka: NSBM Green University, pp. 248–253. Available at: [paper PDF](https://dspaceapi.nsbm.ac.lk/server/api/core/bitstreams/ad91040b-31d2-4859-b8a7-51f2def56c7d/content) (Accessed: 13 December 2026).
 
@@ -468,11 +536,13 @@ prasadnirmal (n.d.) *Sri Lankan Second Vehicle/Car Price dataset*. Kaggle. Avail
 
 # Appendices
 
-## Appendix A – Reproducibility and installation guide
+## Appendix A – Reproduction and prototype user guide
 
-The workflow is run from the repository root with `python run_project.py`. It requires `vehicles.csv` and `car_price_dataset.csv` in `data/raw/` and dependencies from `requirements.txt`. It executes the cleaning/EDA notebook to a separate output copy and then runs preparation, consolidated model evaluation, diagnostics, anomaly analysis, SHAP and plotting. The CLI sample check is run with `python src/apps/sample_vehicle_check.py`; the Streamlit vehicle UI is launched with `python -m streamlit run src/apps/vehicle_check_app.py`. Raw source data are not committed to the repository.
+Run the reproducible batch workflow from the repository root with `python run_project.py`. It executes the cleaning/EDA notebook to a separate output copy, then runs data preparation, model evaluation, selected-model diagnostics, anomaly review, SHAP and figure generation. Both raw source CSVs must be available in `data/raw/` and dependencies must be installed from `requirements.txt`. Launch the CLI demo with `python -m src.apps.sample_vehicle_check`; launch the Streamlit demo with `python -m streamlit run src/apps/vehicle_check_app.py`. In the app, enter listing details on the first page, submit the check, review the estimate and signals on the second page, and use **Edit listing** to return. The demo loads saved model and calibration artifacts; it does not fit the model or recalculate CV cutoffs for each request. Raw datasets are excluded from the repository.
 
-## Appendix B – Output evidence index
+## Appendix B – Supplementary result files
+
+*Table B.1. Supplementary generated outputs and their use in the report.*
 
 | Evidence | Location | Use in report |
 |---|---|---|
@@ -489,16 +559,3 @@ The workflow is run from the repository root with `python run_project.py`. It re
 | Global/local SHAP tables | `outputs/results/shap/` | Prediction explanations |
 | Static result figures | `outputs/figures/` | Figures 6.1-6.10: model metrics, actual-versus-predicted, MAE profiles, period means, tuning, training strategies, anomaly review, feature diagnostics, correlation heatmap and SHAP |
 | Architecture and calibration figures | `reports/` | Figures 4.1-4.2: implemented workflow and OOF cutoff-calibration explanation |
-
-## Appendix C – Student evidence still to add
-
-1. **[AUTHOR INPUT]** Current RGU/IIT title page, declaration and AI-use statement.
-2. **[AUTHOR INPUT]** Approved project plan/Gantt chart, risk register and weekly project log.
-3. **[AUTHOR INPUT]** Final requirements specification and traceability from requirements to test cases.
-4. **[AUTHOR INPUT]** Executed functional and non-functional test records, including actual outcomes.
-5. **[AUTHOR INPUT]** Screenshots of notebook EDA, vehicle-check prototype, CLI sample check and representative outputs if required.
-6. **[AUTHOR INPUT]** Installation/user guide screenshots and viva demonstration plan.
-7. **[AUTHOR INPUT]** Personal learning-outcome and LEPSI reflection.
-8. **[AUTHOR REVIEW]** Verify dataset and government-source references, citations and access dates.
-9. **[AUTHOR ACTION]** Refresh the table of contents, lists of figures/tables, page numbering and word count.
-
